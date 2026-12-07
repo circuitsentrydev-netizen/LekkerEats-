@@ -2,7 +2,7 @@
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
-import { testDatabaseConnection } from "../config/db";
+import { testDatabaseConnection } from "./config/db";
 
 dotenv.config();
 
