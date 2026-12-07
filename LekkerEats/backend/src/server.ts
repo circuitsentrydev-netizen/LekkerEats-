@@ -1,8 +1,9 @@
-
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import { testDatabaseConnection } from "./config/db";
+import menuRoutes from "./routes/menuRoutes";
+import authRoutes from "./routes/authRoutes";
 
 dotenv.config();
 
@@ -15,17 +16,21 @@ app.use(express.urlencoded({ extended: true }));
 
 app.get("/", (_req, res) => {
   res.json({
+    success: true,
     message: "LekkerEats API is running",
-    status: "success",
   });
 });
 
 app.get("/api/health", (_req, res) => {
   res.json({
+    success: true,
     status: "healthy",
     application: "LekkerEats",
   });
 });
+
+app.use("/api/menu", menuRoutes);
+app.use("/api/auth", authRoutes);
 
 async function startServer(): Promise<void> {
   try {
