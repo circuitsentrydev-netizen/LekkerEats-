@@ -12,9 +12,9 @@ type User = {
   first_name: string;
   last_name: string;
   email: string;
-  phone?: string;
+  phone?: string | null;
   role: string;
-  address?: string;
+  address?: string | null;
 };
 
 type AuthResult = {
