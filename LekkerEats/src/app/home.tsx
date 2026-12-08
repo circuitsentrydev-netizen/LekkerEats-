@@ -118,24 +118,37 @@ export default function HomeScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.cartButton}
-          onPress={() => router.push("/cart")}
-        >
-          <Ionicons
-            name="cart-outline"
-            size={25}
-            color={Colors.primary}
-          />
+        <View style={styles.headerActions}>
+          <TouchableOpacity
+            style={styles.profileButton}
+            onPress={() => router.push("/profile")}
+          >
+            <Ionicons
+              name="person-circle-outline"
+              size={25}
+              color={Colors.primary}
+            />
+          </TouchableOpacity>
 
-          {totalItems > 0 && (
-            <View style={styles.cartBadge}>
-              <Text style={styles.cartBadgeText}>
-                {totalItems}
-              </Text>
-            </View>
-          )}
-        </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.cartButton}
+            onPress={() => router.push("/cart")}
+          >
+            <Ionicons
+              name="cart-outline"
+              size={25}
+              color={Colors.primary}
+            />
+
+            {totalItems > 0 && (
+              <View style={styles.cartBadge}>
+                <Text style={styles.cartBadgeText}>
+                  {totalItems}
+                </Text>
+              </View>
+            )}
+          </TouchableOpacity>
+        </View>
       </View>
 
       <View style={styles.searchContainer}>
@@ -393,6 +406,19 @@ const styles = StyleSheet.create({
     fontSize: 15,
     color: Colors.text,
     marginTop: 5,
+  },
+  headerActions: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+  },
+  profileButton: {
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: Colors.surface,
+    alignItems: "center",
+    justifyContent: "center",
   },
   cartButton: {
     width: 48,
