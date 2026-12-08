@@ -1,4 +1,4 @@
-export const API_BASE_URL = "http://10.8.0.67.X:3002/api";
+export const API_BASE_URL = "http://10.210.198.27.X:3002/api";
 
 export async function apiRequest<T>(
   path: string,
