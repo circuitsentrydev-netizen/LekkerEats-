@@ -31,6 +31,7 @@ type AuthContextType = {
   login: (email: string, password: string) => Promise<void>;
   register: (values: Record<string, string>) => Promise<void>;
   logout: () => Promise<void>;
+  updateUser: (user: User) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | undefined>(
@@ -109,6 +110,11 @@ export function AuthProvider({
     await save(result);
   }
 
+  async function updateUser(updatedUser: User) {
+    await SecureStore.setItemAsync("lekker_user", JSON.stringify(updatedUser));
+    setUser(updatedUser);
+  }
+
   async function logout() {
     await SecureStore.deleteItemAsync("lekker_token");
     await SecureStore.deleteItemAsync("lekker_user");
@@ -126,6 +132,7 @@ export function AuthProvider({
         login,
         register,
         logout,
+        updateUser,
       }}
     >
       {children}
