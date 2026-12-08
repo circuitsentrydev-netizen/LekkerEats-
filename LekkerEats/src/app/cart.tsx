@@ -195,10 +195,10 @@ export default function CartScreen() {
 
             <TouchableOpacity
               style={styles.checkoutButton}
-              onPress={() => router.push("/home")}
+              onPress={() => router.push("/checkout")}
             >
               <Text style={styles.checkoutText}>
-                Continue shopping
+                Proceed to checkout
               </Text>
 
               <Ionicons
@@ -209,8 +209,7 @@ export default function CartScreen() {
             </TouchableOpacity>
 
             <Text style={styles.checkoutNote}>
-              Checkout and payment will be added in the
-              next stage.
+              Review your delivery address and place your order.
             </Text>
           </View>
         </>
