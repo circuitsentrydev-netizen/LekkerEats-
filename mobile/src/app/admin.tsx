@@ -37,17 +37,11 @@ export default function AdminDashboardScreen() {
         success: boolean;
         data?: DashboardData;
         dashboard?: DashboardData;
-        [key: string]: unknown;
       }>("/admin/dashboard", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
+        headers: { Authorization: `Bearer ${token}` },
       });
 
-      const result =
-        response.data || response.dashboard || response;
-
-      setDashboard(result);
+      setDashboard(response.data || response.dashboard || response);
     } catch (err) {
       setError(
         err instanceof Error
@@ -60,9 +54,7 @@ export default function AdminDashboardScreen() {
   }, [token]);
 
   useEffect(() => {
-    if (!authLoading) {
-      loadDashboard();
-    }
+    if (!authLoading) loadDashboard();
   }, [authLoading, loadDashboard]);
 
   function formatLabel(value: string) {
@@ -77,9 +69,7 @@ export default function AdminDashboardScreen() {
       return value.toLocaleString("en-ZA");
     }
 
-    if (typeof value === "string") {
-      return value;
-    }
+    if (typeof value === "string") return value;
 
     return JSON.stringify(value);
   }
@@ -92,8 +82,7 @@ export default function AdminDashboardScreen() {
 
     return Object.entries(source).filter(
       ([, value]) =>
-        typeof value === "number" ||
-        typeof value === "string"
+        typeof value === "number" || typeof value === "string"
     );
   }
 
@@ -101,9 +90,7 @@ export default function AdminDashboardScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>
-          Loading admin dashboard...
-        </Text>
+        <Text style={styles.loadingText}>Loading admin dashboard...</Text>
       </View>
     );
   }
@@ -137,7 +124,7 @@ export default function AdminDashboardScreen() {
       showsVerticalScrollIndicator={false}
     >
       <View style={styles.header}>
-        <View>
+        <View style={styles.headerText}>
           <Text style={styles.eyebrow}>LEKKEREATS MANAGEMENT</Text>
           <Text style={styles.title}>Admin Dashboard</Text>
           <Text style={styles.description}>
@@ -165,10 +152,7 @@ export default function AdminDashboardScreen() {
             color={Colors.error}
           />
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            style={styles.button}
-            onPress={loadDashboard}
-          >
+          <TouchableOpacity style={styles.button} onPress={loadDashboard}>
             <Text style={styles.buttonText}>Try again</Text>
           </TouchableOpacity>
         </View>
@@ -177,12 +161,8 @@ export default function AdminDashboardScreen() {
           {dashboard &&
             getStats(dashboard).map(([key, value]) => (
               <View style={styles.statCard} key={key}>
-                <Text style={styles.statLabel}>
-                  {formatLabel(key)}
-                </Text>
-                <Text style={styles.statValue}>
-                  {formatValue(value)}
-                </Text>
+                <Text style={styles.statLabel}>{formatLabel(key)}</Text>
+                <Text style={styles.statValue}>{formatValue(value)}</Text>
               </View>
             ))}
         </View>
@@ -194,7 +174,7 @@ export default function AdminDashboardScreen() {
           size={24}
           color={Colors.primary}
         />
-        <View style={styles.infoTextContainer}>
+        <View style={styles.infoText}>
           <Text style={styles.infoTitle}>Backend connection</Text>
           <Text style={styles.infoDescription}>
             Dashboard data is requested from your LekkerEats API.
@@ -213,15 +193,8 @@ export default function AdminDashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    padding: 20,
-    paddingTop: 55,
-    paddingBottom: 35,
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: 20, paddingTop: 55, paddingBottom: 35 },
   center: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -236,6 +209,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 25,
   },
+  headerText: { flex: 1 },
   eyebrow: {
     fontSize: 10,
     fontWeight: "900",
@@ -243,16 +217,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginBottom: 8,
   },
-  title: {
-    fontSize: 25,
-    fontWeight: "900",
-    color: Colors.text,
-  },
+  title: { fontSize: 25, fontWeight: "900", color: Colors.text },
   description: {
     fontSize: 13,
     color: Colors.textSecondary,
     marginTop: 6,
-    textAlign: "center",
   },
   refreshButton: {
     width: 45,
@@ -263,12 +232,9 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     borderWidth: 1,
     borderColor: Colors.border,
+    marginLeft: 12,
   },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
+  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   statCard: {
     width: "47%",
     flexGrow: 1,
@@ -283,7 +249,6 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "700",
     color: Colors.textSecondary,
-    textTransform: "capitalize",
   },
   statValue: {
     fontSize: 25,
@@ -303,14 +268,8 @@ const styles = StyleSheet.create({
     marginTop: 22,
     marginBottom: 18,
   },
-  infoTextContainer: {
-    flex: 1,
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: "800",
-    color: Colors.text,
-  },
+  infoText: { flex: 1 },
+  infoTitle: { fontSize: 14, fontWeight: "800", color: Colors.text },
   infoDescription: {
     fontSize: 12,
     color: Colors.textSecondary,
@@ -326,11 +285,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  errorText: {
-    color: Colors.error,
-    fontSize: 13,
-    textAlign: "center",
-  },
+  errorText: { color: Colors.error, fontSize: 13, textAlign: "center" },
   button: {
     backgroundColor: Colors.primary,
     padding: 15,
@@ -338,13 +293,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 10,
   },
-  buttonText: {
-    color: Colors.white,
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  loadingText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
+  buttonText: { color: Colors.white, fontSize: 14, fontWeight: "800" },
+  loadingText: { fontSize: 14, color: Colors.textSecondary },
 });
