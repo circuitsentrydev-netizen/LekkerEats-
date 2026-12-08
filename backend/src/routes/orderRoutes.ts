@@ -22,6 +22,73 @@ const createOrderSchema = z.object({
   customerNote: z.string().trim().max(1000).optional(),
 });
 
+router.get(
+  "/my-orders",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      const orders = await sql`
+        SELECT
+          o.id,
+          o.order_number,
+          o.status,
+          o.payment_status,
+          o.payment_method,
+          o.subtotal,
+          o.delivery_fee,
+          o.total,
+          o.delivery_address,
+          o.customer_note,
+          o.created_at,
+          o.updated_at,
+          COALESCE(
+            (
+              SELECT jsonb_agg(
+                jsonb_build_object(
+                  'id', oi.id,
+                  'food_item_id', oi.food_item_id,
+                  'item_name', oi.item_name,
+                  'unit_price', oi.unit_price,
+                  'quantity', oi.quantity,
+                  'customization', oi.customization,
+                  'line_total', oi.line_total
+                )
+                ORDER BY oi.created_at
+              )
+              FROM order_items oi
+              WHERE oi.order_id = o.id
+            ),
+            '[]'::jsonb
+          ) AS items
+        FROM orders o
+        WHERE o.user_id = ${req.user.userId}
+        ORDER BY o.created_at DESC
+        LIMIT 50
+      `;
+
+      return res.status(200).json({
+        success: true,
+        message: "Your orders retrieved successfully",
+        data: orders,
+      });
+    } catch (error) {
+      console.error("Get customer orders error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve your orders",
+      });
+    }
+  }
+);
+
 router.post(
   "/",
   authenticateToken,
@@ -55,11 +122,13 @@ router.post(
           food_items.name,
           food_items.price,
           food_items.is_available,
-          requested.quantity,
-          requested.customization
+          (requested.item->>'quantity')::integer AS quantity,
+          requested.item->>'customization' AS customization
         FROM food_items
-        JOIN jsonb_array_elements(${requestedItems}::jsonb) AS requested
-          ON food_items.id = (requested->>'foodItemId')::uuid
+        JOIN jsonb_array_elements(${requestedItems}::jsonb)
+          AS requested(item)
+          ON food_items.id =
+            (requested.item->>'foodItemId')::uuid
         WHERE food_items.is_available = true
       `;
 
@@ -187,4 +256,64 @@ router.post(
   }
 );
 
+router.get(
+  "/my-orders",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({
+          success: false,
+          message: "Authentication required",
+        });
+      }
+
+      const orders = await sql`
+        SELECT
+          orders.id,
+          orders.order_number,
+          orders.status,
+          orders.payment_status,
+          orders.payment_method,
+          orders.subtotal,
+          orders.delivery_fee,
+          orders.total,
+          orders.delivery_address,
+          orders.customer_note,
+          orders.created_at,
+          orders.updated_at,
+          COALESCE(
+            json_agg(
+              json_build_object(
+                'item_name', order_items.item_name,
+                'unit_price', order_items.unit_price,
+                'quantity', order_items.quantity,
+                'customization', order_items.customization,
+                'line_total', order_items.line_total
+              )
+            ) FILTER (WHERE order_items.id IS NOT NULL),
+            '[]'::json
+          ) AS items
+        FROM orders
+        LEFT JOIN order_items
+          ON order_items.order_id = orders.id
+        WHERE orders.user_id = ${req.user.userId}
+        GROUP BY orders.id
+        ORDER BY orders.created_at DESC
+      `;
+
+      return res.status(200).json({
+        success: true,
+        data: orders,
+      });
+    } catch (error) {
+      console.error("Fetch customer orders error:", error);
+
+      return res.status(500).json({
+        success: false,
+        message: "Unable to retrieve orders",
+      });
+    }
+  }
+);
 export default router;
