@@ -13,6 +13,7 @@ function getApiBaseUrl(): string {
   }
 
   // Expo Go exposes the computer's LAN host through the Metro host URI.
+
   const hostUri = Constants.expoConfig?.hostUri;
 
   if (hostUri) {
@@ -21,6 +22,7 @@ function getApiBaseUrl(): string {
   }
 
   // Fallback to the IP previously configured for this project.
+  
   return "http://10.210.198.27:3002/api";
 }
 
