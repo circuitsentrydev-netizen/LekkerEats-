@@ -5,6 +5,7 @@ import dotenv from "dotenv";
 import { testDatabaseConnection } from "./config/db";
 import menuRoutes from "./routes/menuRoutes";
 import authRoutes from "./routes/authRoutes";
+import orderRoutes from "./routes/orderRoutes";
 
 dotenv.config();
 
@@ -32,6 +33,7 @@ app.get("/api/health", (_req, res) => {
 
 app.use("/api/menu", menuRoutes);
 app.use("/api/auth", authRoutes);
+app.use("/api/orders", orderRoutes);
 
 async function startServer(): Promise<void> {
   try {
