@@ -16,8 +16,30 @@ import { apiRequest } from "../lib/api";
 
 type DashboardData = Record<string, unknown>;
 
+const sections = [
+  {
+    title: "Categories",
+    description: "Create and manage food categories.",
+    icon: "grid-outline" as const,
+    route: "/admin-categories",
+  },
+  {
+    title: "Menu Management",
+    description: "Add food items and manage availability.",
+    icon: "restaurant-outline" as const,
+    route: "/admin-menu",
+  },
+  {
+    title: "Orders",
+    description: "View orders and update their status.",
+    icon: "receipt-outline" as const,
+    route: "/admin-orders",
+  },
+];
+
 export default function AdminDashboardScreen() {
   const { user, token, loading: authLoading } = useAuth();
+
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -36,17 +58,18 @@ export default function AdminDashboardScreen() {
       const response = await apiRequest<{
         success: boolean;
         data?: DashboardData;
-        dashboard?: DashboardData;
       }>("/admin/dashboard", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
-      setDashboard(response.data || response.dashboard || response);
+      setDashboard(response.data || response);
     } catch (err) {
       setError(
         err instanceof Error
           ? err.message
-          : "Unable to load the admin dashboard."
+          : "Unable to load dashboard."
       );
     } finally {
       setLoading(false);
@@ -54,7 +77,9 @@ export default function AdminDashboardScreen() {
   }, [token]);
 
   useEffect(() => {
-    if (!authLoading) loadDashboard();
+    if (!authLoading) {
+      loadDashboard();
+    }
   }, [authLoading, loadDashboard]);
 
   function formatLabel(value: string) {
@@ -62,16 +87,6 @@ export default function AdminDashboardScreen() {
       .replace(/_/g, " ")
       .replace(/([a-z])([A-Z])/g, "$1 $2")
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
-  }
-
-  function formatValue(value: unknown) {
-    if (typeof value === "number") {
-      return value.toLocaleString("en-ZA");
-    }
-
-    if (typeof value === "string") return value;
-
-    return JSON.stringify(value);
   }
 
   function getStats(data: DashboardData) {
@@ -82,7 +97,8 @@ export default function AdminDashboardScreen() {
 
     return Object.entries(source).filter(
       ([, value]) =>
-        typeof value === "number" || typeof value === "string"
+        typeof value === "number" ||
+        typeof value === "string"
     );
   }
 
@@ -90,7 +106,9 @@ export default function AdminDashboardScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Loading admin dashboard...</Text>
+        <Text style={styles.loadingText}>
+          Loading dashboard...
+        </Text>
       </View>
     );
   }
@@ -103,10 +121,13 @@ export default function AdminDashboardScreen() {
           size={56}
           color={Colors.primary}
         />
+
         <Text style={styles.title}>Admin access required</Text>
+
         <Text style={styles.description}>
           This dashboard is only available to authorized administrators.
         </Text>
+
         <TouchableOpacity
           style={styles.button}
           onPress={() => router.replace("/home")}
@@ -125,8 +146,14 @@ export default function AdminDashboardScreen() {
     >
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>LEKKEREATS MANAGEMENT</Text>
-          <Text style={styles.title}>Admin Dashboard</Text>
+          <Text style={styles.eyebrow}>
+            LEKKEREATS MANAGEMENT
+          </Text>
+
+          <Text style={styles.title}>
+            Admin Dashboard
+          </Text>
+
           <Text style={styles.description}>
             Welcome, {user.first_name}.
           </Text>
@@ -148,53 +175,103 @@ export default function AdminDashboardScreen() {
         <View style={styles.errorCard}>
           <Ionicons
             name="alert-circle-outline"
-            size={28}
+            size={26}
             color={Colors.error}
           />
+
           <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity style={styles.button} onPress={loadDashboard}>
+
+          <TouchableOpacity
+            style={styles.button}
+            onPress={loadDashboard}
+          >
             <Text style={styles.buttonText}>Try again</Text>
           </TouchableOpacity>
         </View>
       ) : (
-        <View style={styles.statsGrid}>
-          {dashboard &&
-            getStats(dashboard).map(([key, value]) => (
-              <View style={styles.statCard} key={key}>
-                <Text style={styles.statLabel}>{formatLabel(key)}</Text>
-                <Text style={styles.statValue}>{formatValue(value)}</Text>
-              </View>
-            ))}
-        </View>
+        <>
+          <Text style={styles.sectionTitle}>Overview</Text>
+
+          <View style={styles.statsGrid}>
+            {dashboard &&
+              getStats(dashboard).map(([key, value]) => (
+                <View style={styles.statCard} key={key}>
+                  <Text style={styles.statLabel}>
+                    {formatLabel(key)}
+                  </Text>
+
+                  <Text style={styles.statValue}>
+                    {typeof value === "number" ||
+                    typeof value === "string"
+                      ? value.toLocaleString("en-ZA")
+                      : JSON.stringify(value)}
+                  </Text>
+                </View>
+              ))}
+          </View>
+        </>
       )}
 
-      <View style={styles.infoCard}>
-        <Ionicons
-          name="server-outline"
-          size={24}
-          color={Colors.primary}
-        />
-        <View style={styles.infoText}>
-          <Text style={styles.infoTitle}>Backend connection</Text>
-          <Text style={styles.infoDescription}>
-            Dashboard data is requested from your LekkerEats API.
-          </Text>
-        </View>
-      </View>
+      <Text style={styles.sectionTitle}>Management</Text>
+
+      {sections.map((section) => (
+        <TouchableOpacity
+          key={section.title}
+          style={styles.sectionCard}
+          onPress={() =>
+            router.push(
+              section.route as Parameters<typeof router.push>[0]
+            )
+          }
+        >
+          <View style={styles.sectionIcon}>
+            <Ionicons
+              name={section.icon}
+              size={24}
+              color={Colors.primary}
+            />
+          </View>
+
+          <View style={styles.sectionInfo}>
+            <Text style={styles.sectionName}>
+              {section.title}
+            </Text>
+
+            <Text style={styles.sectionDescription}>
+              {section.description}
+            </Text>
+          </View>
+
+          <Ionicons
+            name="chevron-forward"
+            size={20}
+            color={Colors.textSecondary}
+          />
+        </TouchableOpacity>
+      ))}
 
       <TouchableOpacity
         style={styles.button}
         onPress={() => router.replace("/home")}
       >
-        <Text style={styles.buttonText}>Back to LekkerEats</Text>
+        <Text style={styles.buttonText}>
+          Back to LekkerEats
+        </Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { padding: 20, paddingTop: 55, paddingBottom: 35 },
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  content: {
+    padding: 20,
+    paddingTop: 55,
+    paddingBottom: 35,
+  },
   center: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -209,7 +286,9 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 25,
   },
-  headerText: { flex: 1 },
+  headerText: {
+    flex: 1,
+  },
   eyebrow: {
     fontSize: 10,
     fontWeight: "900",
@@ -217,7 +296,11 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginBottom: 8,
   },
-  title: { fontSize: 25, fontWeight: "900", color: Colors.text },
+  title: {
+    fontSize: 25,
+    fontWeight: "900",
+    color: Colors.text,
+  },
   description: {
     fontSize: 13,
     color: Colors.textSecondary,
@@ -234,16 +317,27 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginLeft: 12,
   },
-  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: Colors.text,
+    marginBottom: 12,
+    marginTop: 10,
+  },
+  statsGrid: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 12,
+  },
   statCard: {
     width: "47%",
     flexGrow: 1,
     backgroundColor: Colors.surface,
-    borderRadius: 18,
-    padding: 17,
+    borderRadius: 16,
+    padding: 16,
     borderWidth: 1,
     borderColor: Colors.border,
-    minHeight: 105,
+    minHeight: 95,
   },
   statLabel: {
     fontSize: 12,
@@ -251,48 +345,71 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
   },
   statValue: {
-    fontSize: 25,
+    fontSize: 24,
     fontWeight: "900",
     color: Colors.primary,
-    marginTop: 12,
+    marginTop: 10,
   },
-  infoCard: {
+  sectionCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 13,
-    padding: 17,
     backgroundColor: Colors.surface,
-    borderRadius: 18,
+    borderRadius: 16,
+    padding: 15,
     borderWidth: 1,
     borderColor: Colors.border,
-    marginTop: 22,
-    marginBottom: 18,
+    marginBottom: 10,
   },
-  infoText: { flex: 1 },
-  infoTitle: { fontSize: 14, fontWeight: "800", color: Colors.text },
-  infoDescription: {
-    fontSize: 12,
+  sectionIcon: {
+    width: 45,
+    height: 45,
+    borderRadius: 13,
+    backgroundColor: "#FFF0E2",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  sectionInfo: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  sectionName: {
+    fontSize: 14,
+    fontWeight: "900",
+    color: Colors.text,
+  },
+  sectionDescription: {
+    fontSize: 11,
     color: Colors.textSecondary,
-    marginTop: 5,
-    lineHeight: 18,
+    marginTop: 4,
   },
   errorCard: {
     backgroundColor: Colors.surface,
-    padding: 20,
-    borderRadius: 18,
+    padding: 18,
+    borderRadius: 16,
     alignItems: "center",
     gap: 12,
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  errorText: { color: Colors.error, fontSize: 13, textAlign: "center" },
+  errorText: {
+    color: Colors.error,
+    fontSize: 13,
+    textAlign: "center",
+  },
   button: {
     backgroundColor: Colors.primary,
     padding: 15,
     borderRadius: 14,
     alignItems: "center",
-    marginTop: 10,
+    marginTop: 18,
   },
-  buttonText: { color: Colors.white, fontSize: 14, fontWeight: "800" },
-  loadingText: { fontSize: 14, color: Colors.textSecondary },
+  buttonText: {
+    color: Colors.white,
+    fontSize: 14,
+    fontWeight: "800",
+  },
+  loadingText: {
+    fontSize: 14,
+    color: Colors.textSecondary,
+  },
 });
