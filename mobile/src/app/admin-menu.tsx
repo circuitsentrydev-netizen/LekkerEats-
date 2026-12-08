@@ -1,0 +1,337 @@
+
+import { Ionicons } from "@expo/vector-icons";
+import { router } from "expo-router";
+import { useCallback, useEffect, useState } from "react";
+import {
+    ActivityIndicator,
+    Alert,
+    ScrollView,
+    StyleSheet,
+    Text,
+    TextInput,
+    TouchableOpacity,
+    View,
+} from "react-native";
+import Colors from "../constants/colors";
+import { useAuth } from "../context/AuthContext";
+import { apiRequest } from "../lib/api";
+
+type Category = {
+  id: string;
+  name: string;
+  is_active: boolean;
+};
+
+type FoodItem = {
+  id: string;
+  name: string;
+  description: string;
+  price: number | string;
+  category_name?: string;
+  is_available: boolean;
+  is_popular: boolean;
+};
+
+export default function AdminMenuScreen() {
+  const { token } = useAuth();
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [items, setItems] = useState<FoodItem[]>([]);
+  const [categoryId, setCategoryId] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [imageUrl, setImageUrl] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+
+  const loadMenu = useCallback(async () => {
+    try {
+      const [categoryResponse, itemResponse] = await Promise.all([
+        apiRequest<{ data: Category[] }>("/admin/categories", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+        apiRequest<{ data: FoodItem[] }>("/admin/food-items", {
+          headers: { Authorization: `Bearer ${token}` },
+        }),
+      ]);
+
+      const activeCategories = (categoryResponse.data || []).filter(
+        (category) => category.is_active
+      );
+
+      setCategories(activeCategories);
+      setItems(itemResponse.data || []);
+
+      if (!categoryId && activeCategories.length) {
+        setCategoryId(activeCategories[0].id);
+      }
+    } catch (error) {
+      Alert.alert(
+        "Menu",
+        error instanceof Error ? error.message : "Unable to load menu."
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [token, categoryId]);
+
+  useEffect(() => {
+    loadMenu();
+  }, [loadMenu]);
+
+  async function addItem() {
+    const numericPrice = Number(price);
+
+    if (name.trim().length < 2 || !Number.isFinite(numericPrice) || numericPrice <= 0) {
+      Alert.alert("Check details", "Enter an item name and a valid price.");
+      return;
+    }
+
+    setSaving(true);
+    try {
+      await apiRequest("/admin/food-items", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          categoryId,
+          name: name.trim(),
+          description: description.trim(),
+          price: numericPrice,
+          imageUrl: imageUrl.trim(),
+          isAvailable: true,
+          isPopular: false,
+        }),
+      });
+
+      setName("");
+      setDescription("");
+      setPrice("");
+      setImageUrl("");
+      await loadMenu();
+      Alert.alert("Success", "Menu item added.");
+    } catch (error) {
+      Alert.alert(
+        "Unable to add item",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  async function toggleAvailability(item: FoodItem) {
+    try {
+      await apiRequest(`/admin/food-items/${item.id}`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ isAvailable: !item.is_available }),
+      });
+      await loadMenu();
+    } catch (error) {
+      Alert.alert(
+        "Update failed",
+        error instanceof Error ? error.message : "Please try again."
+      );
+    }
+  }
+
+  if (loading) {
+    return (
+      <View style={styles.center}>
+        <ActivityIndicator color={Colors.primary} size="large" />
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+      <TouchableOpacity style={styles.back} onPress={() => router.back()}>
+        <Ionicons name="arrow-back" size={20} color={Colors.primary} />
+        <Text style={styles.backText}>Dashboard</Text>
+      </TouchableOpacity>
+
+      <Text style={styles.title}>Menu Management</Text>
+      <Text style={styles.subtitle}>Add and manage your food items.</Text>
+
+      <View style={styles.card}>
+        <Text style={styles.sectionTitle}>Add menu item</Text>
+
+        <Text style={styles.label}>Category</Text>
+        <View style={styles.categoryList}>
+          {categories.map((category) => (
+            <TouchableOpacity
+              key={category.id}
+              style={[
+                styles.categoryChip,
+                categoryId === category.id && styles.selectedChip,
+              ]}
+              onPress={() => setCategoryId(category.id)}
+            >
+              <Text
+                style={[
+                  styles.categoryText,
+                  categoryId === category.id && styles.selectedText,
+                ]}
+              >
+                {category.name}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        <TextInput
+          style={styles.input}
+          placeholder="Food item name"
+          placeholderTextColor={Colors.textSecondary}
+          value={name}
+          onChangeText={setName}
+        />
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="Description"
+          placeholderTextColor={Colors.textSecondary}
+          value={description}
+          onChangeText={setDescription}
+          multiline
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Price (R)"
+          placeholderTextColor={Colors.textSecondary}
+          value={price}
+          onChangeText={setPrice}
+          keyboardType="decimal-pad"
+        />
+        <TextInput
+          style={styles.input}
+          placeholder="Image URL (optional)"
+          placeholderTextColor={Colors.textSecondary}
+          value={imageUrl}
+          onChangeText={setImageUrl}
+          autoCapitalize="none"
+        />
+
+        <TouchableOpacity
+          style={styles.button}
+          onPress={addItem}
+          disabled={saving || categories.length === 0}
+        >
+          {saving ? (
+            <ActivityIndicator color={Colors.white} />
+          ) : (
+            <Text style={styles.buttonText}>Add menu item</Text>
+          )}
+        </TouchableOpacity>
+
+        {categories.length === 0 && (
+          <Text style={styles.notice}>Create an active category first.</Text>
+        )}
+      </View>
+
+      <Text style={styles.sectionTitle}>Existing menu items</Text>
+
+      {items.length === 0 ? (
+        <Text style={styles.empty}>No menu items yet.</Text>
+      ) : (
+        items.map((item) => (
+          <View style={styles.itemCard} key={item.id}>
+            <View style={styles.itemInfo}>
+              <Text style={styles.itemName}>{item.name}</Text>
+              <Text style={styles.itemCategory}>
+                {item.category_name || "Uncategorized"}
+              </Text>
+              <Text style={styles.itemPrice}>
+                R{Number(item.price).toFixed(2)}
+              </Text>
+              <Text
+                style={[
+                  styles.status,
+                  item.is_available ? styles.available : styles.unavailable,
+                ]}
+              >
+                {item.is_available ? "Available" : "Unavailable"}
+              </Text>
+            </View>
+
+            <TouchableOpacity
+              style={styles.toggle}
+              onPress={() => toggleAvailability(item)}
+            >
+              <Text style={styles.toggleText}>
+                {item.is_available ? "Disable" : "Enable"}
+              </Text>
+            </TouchableOpacity>
+          </View>
+        ))
+      )}
+    </ScrollView>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: 20, paddingTop: 55, paddingBottom: 35 },
+  center: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.background,
+  },
+  back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 22 },
+  backText: { color: Colors.primary, fontWeight: "800" },
+  title: { fontSize: 27, fontWeight: "900", color: Colors.text },
+  subtitle: { fontSize: 13, color: Colors.textSecondary, marginTop: 5, marginBottom: 22 },
+  card: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    padding: 16,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginBottom: 25,
+  },
+  sectionTitle: { fontSize: 17, fontWeight: "900", color: Colors.text, marginBottom: 12 },
+  label: { fontSize: 12, fontWeight: "800", color: Colors.textSecondary, marginBottom: 8 },
+  categoryList: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
+  categoryChip: { padding: 10, borderRadius: 10, backgroundColor: "#F1F1F1" },
+  selectedChip: { backgroundColor: Colors.primary },
+  categoryText: { fontSize: 12, color: Colors.text, fontWeight: "700" },
+  selectedText: { color: Colors.white },
+  input: {
+    backgroundColor: Colors.white,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    borderRadius: 12,
+    padding: 13,
+    color: Colors.text,
+    marginBottom: 11,
+  },
+  multiline: { minHeight: 75, textAlignVertical: "top" },
+  button: {
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    padding: 14,
+    alignItems: "center",
+  },
+  buttonText: { color: Colors.white, fontWeight: "800" },
+  notice: { color: Colors.error, fontSize: 12, marginTop: 10 },
+  itemCard: {
+    flexDirection: "row",
+    alignItems: "center",
+    backgroundColor: Colors.surface,
+    borderRadius: 16,
+    padding: 15,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    marginTop: 10,
+  },
+  itemInfo: { flex: 1 },
+  itemName: { color: Colors.text, fontSize: 15, fontWeight: "900" },
+  itemCategory: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
+  itemPrice: { color: Colors.primary, fontSize: 14, fontWeight: "900", marginTop: 6 },
+  status: { fontSize: 11, fontWeight: "800", marginTop: 6 },
+  available: { color: Colors.success },
+  unavailable: { color: Colors.error },
+  toggle: { padding: 10, backgroundColor: "#FFF0E2", borderRadius: 10 },
+  toggleText: { color: Colors.primary, fontSize: 12, fontWeight: "800" },
+  empty: { color: Colors.textSecondary, paddingVertical: 20 },
+});
