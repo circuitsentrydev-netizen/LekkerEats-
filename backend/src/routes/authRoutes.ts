@@ -4,6 +4,7 @@ import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import { z } from "zod";
 import sql from "../config/db";
+import { authenticateToken, AuthenticatedRequest } from "../middleware/authMiddleware";
 
 const router = Router();
 
@@ -185,5 +186,121 @@ router.post("/login", async (req: Request, res: Response) => {
     });
   }
 });
+
+
+const profileSchema = z.object({
+  firstName: z.string().trim().min(2).max(50).optional(),
+  lastName: z.string().trim().min(2).max(50).optional(),
+  email: z.string().trim().email().max(255).optional(),
+  phone: z.string().trim().max(20).optional(),
+  address: z.string().trim().max(500).optional(),
+});
+
+router.get(
+  "/profile",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+
+      const users = await sql`
+        SELECT id, first_name, last_name, email, phone, role, address
+        FROM users
+        WHERE id = ${req.user.userId}
+        LIMIT 1
+      `;
+
+      if (users.length === 0) {
+        return res.status(404).json({ success: false, message: "User profile not found" });
+      }
+
+      return res.status(200).json({
+        success: true,
+        message: "Profile retrieved successfully",
+        user: users[0],
+      });
+    } catch (error) {
+      console.error("Get profile error:", error);
+      return res.status(500).json({ success: false, message: "Unable to retrieve profile" });
+    }
+  }
+);
+
+router.patch(
+  "/profile",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    try {
+      if (!req.user) {
+        return res.status(401).json({ success: false, message: "Authentication required" });
+      }
+
+      const validation = profileSchema.safeParse(req.body);
+      if (!validation.success) {
+        return res.status(400).json({
+          success: false,
+          message: "Invalid profile details",
+          errors: validation.error.issues.map((issue) => issue.message),
+        });
+      }
+
+      const currentUsers = await sql`
+        SELECT id, first_name, last_name, email, phone, role, address
+        FROM users
+        WHERE id = ${req.user.userId}
+        LIMIT 1
+      `;
+
+      if (currentUsers.length === 0) {
+        return res.status(404).json({ success: false, message: "User profile not found" });
+      }
+
+      const current = currentUsers[0];
+      const values = validation.data;
+      const firstName = values.firstName ?? current.first_name;
+      const lastName = values.lastName ?? current.last_name;
+      const email = (values.email ?? current.email).toLowerCase();
+      const phone = values.phone ?? current.phone ?? "";
+      const address = values.address ?? current.address ?? "";
+
+      if (email !== current.email) {
+        const duplicates = await sql`
+          SELECT id FROM users
+          WHERE email = ${email} AND id <> ${req.user.userId}
+          LIMIT 1
+        `;
+
+        if (duplicates.length > 0) {
+          return res.status(409).json({
+            success: false,
+            message: "An account with this email already exists",
+          });
+        }
+      }
+
+      const updatedUsers = await sql`
+        UPDATE users
+        SET first_name = ${firstName},
+            last_name = ${lastName},
+            email = ${email},
+            phone = ${phone || null},
+            address = ${address || null}
+        WHERE id = ${req.user.userId}
+        RETURNING id, first_name, last_name, email, phone, role, address
+      `;
+
+      return res.status(200).json({
+        success: true,
+        message: "Profile updated successfully",
+        user: updatedUsers[0],
+      });
+    } catch (error) {
+      console.error("Update profile error:", error);
+      return res.status(500).json({ success: false, message: "Unable to update profile" });
+    }
+  }
+);
 
 export default router;
