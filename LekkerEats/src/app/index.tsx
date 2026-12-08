@@ -1,318 +1,264 @@
+import { router } from "expo-router";
 import {
   View,
   Text,
-  ScrollView,
-  TextInput,
-  TouchableOpacity,
   StyleSheet,
+  TouchableOpacity,
+  ScrollView,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Colors from "../constants/colors";
+import { useAuth } from "../context/AuthContext";
 
-const categories = [
-  "All",
-  "Burgers",
-  "Mains",
-  "Sides",
-  "Desserts",
-  "Beverages",
-];
+export default function LandingPage() {
+  const { user, loading } = useAuth();
 
-export default function HomeScreen() {
   return (
-    <ScrollView
-      style={styles.container}
-      showsVerticalScrollIndicator={false}
-    >
-      <View style={styles.header}>
-        <View>
-          <Text style={styles.greeting}>Good food, good mood!</Text>
-          <Text style={styles.brand}>LekkerEats</Text>
-          <Text style={styles.subtitle}>
-            What are you craving today?
+    <ScrollView contentContainerStyle={styles.page}>
+      <View style={styles.nav}>
+        <Text style={styles.logo}>
+          Lekker
+          <Text style={{ color: Colors.secondary }}>
+            Eats
           </Text>
-        </View>
+        </Text>
 
-        <TouchableOpacity style={styles.profileButton}>
-          <Ionicons
-            name="person-outline"
-            size={24}
-            color={Colors.primary}
-          />
-        </TouchableOpacity>
-      </View>
-
-      <View style={styles.searchContainer}>
         <Ionicons
-          name="search-outline"
-          size={21}
-          color={Colors.textSecondary}
+          name="fast-food-outline"
+          size={28}
+          color={Colors.primary}
         />
+      </View>
 
-        <TextInput
-          placeholder="Search delicious food..."
-          placeholderTextColor={Colors.textSecondary}
-          style={styles.searchInput}
-        />
+      <View style={styles.hero}>
+        <View style={styles.pill}>
+          <Text style={styles.pillText}>
+            FRESH • TASTY • LOCAL
+          </Text>
+        </View>
 
-        <TouchableOpacity style={styles.filterButton}>
+        <Text style={styles.title}>
+          Good food.
+          {"\n"}
+          <Text style={{ color: Colors.primary }}>
+            Delivered lekker.
+          </Text>
+        </Text>
+
+        <Text style={styles.subtitle}>
+          Your favourite meals, freshly prepared and ready
+          to enjoy. Discover something delicious with
+          LekkerEats.
+        </Text>
+
+        <View style={styles.foodArt}>
           <Ionicons
-            name="options-outline"
-            size={21}
+            name="restaurant"
+            size={92}
             color={Colors.white}
+          />
+
+          <View style={styles.artBadge}>
+            <Ionicons
+              name="heart"
+              size={20}
+              color={Colors.primary}
+            />
+
+            <Text style={styles.artBadgeText}>
+              Made fresh
+            </Text>
+          </View>
+        </View>
+
+        <TouchableOpacity
+          style={styles.primary}
+          onPress={() =>
+            router.push(user ? "/home" : "/register")
+          }
+          disabled={loading}
+        >
+          <Text style={styles.primaryText}>
+            {user ? "Continue to app" : "Get started"}
+          </Text>
+
+          <Ionicons
+            name="arrow-forward"
+            color="#fff"
+            size={20}
           />
         </TouchableOpacity>
-      </View>
 
-      <View style={styles.promoCard}>
-        <View style={styles.promoContent}>
-          <Text style={styles.promoTag}>FRESH & DELICIOUS</Text>
-          <Text style={styles.promoTitle}>
-            Your next{"\n"}favourite meal
-          </Text>
-          <Text style={styles.promoDescription}>
-            Discover something tasty today.
-          </Text>
-        </View>
-
-        <View style={styles.promoIcon}>
-          <Ionicons
-            name="fast-food"
-            size={62}
-            color={Colors.white}
-          />
-        </View>
-      </View>
-
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Categories</Text>
-      </View>
-
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categoryList}
-      >
-        {categories.map((category, index) => (
+        {!user && (
           <TouchableOpacity
-            key={category}
-            style={[
-              styles.categoryButton,
-              index === 0 && styles.activeCategory,
-            ]}
+            style={styles.secondary}
+            onPress={() => router.push("/login")}
           >
-            <Text
-              style={[
-                styles.categoryText,
-                index === 0 && styles.activeCategoryText,
-              ]}
-            >
-              {category}
+            <Text style={styles.secondaryText}>
+              I already have an account · Log in
             </Text>
           </TouchableOpacity>
-        ))}
-      </ScrollView>
+        )}
 
-      <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Our Menu</Text>
-        <Text style={styles.menuSubtitle}>
-          Freshly prepared for you
-        </Text>
-      </View>
+        <View style={styles.features}>
+          <View style={styles.feature}>
+            <Ionicons
+              name="flame-outline"
+              size={22}
+              color={Colors.primary}
+            />
+            <Text style={styles.featureText}>
+              Fresh meals
+            </Text>
+          </View>
 
-      <View style={styles.emptyMenu}>
-        <View style={styles.emptyIcon}>
-          <Ionicons
-            name="restaurant-outline"
-            size={36}
-            color={Colors.primary}
-          />
+          <View style={styles.feature}>
+            <Ionicons
+              name="time-outline"
+              size={22}
+              color={Colors.primary}
+            />
+            <Text style={styles.featureText}>
+              Easy ordering
+            </Text>
+          </View>
+
+          <View style={styles.feature}>
+            <Ionicons
+              name="location-outline"
+              size={22}
+              color={Colors.primary}
+            />
+            <Text style={styles.featureText}>
+              Local delivery
+            </Text>
+          </View>
         </View>
-
-        <Text style={styles.emptyTitle}>
-          Our menu is coming soon
-        </Text>
-
-        <Text style={styles.emptyDescription}>
-          Delicious meals will appear here once our restaurant
-          menu is connected to the database.
-        </Text>
       </View>
 
-      <View style={styles.footer}>
-        <Text style={styles.footerText}>
-          Made with love at LekkerEats
-        </Text>
-      </View>
+      <Text style={styles.footer}>
+        LekkerEats · Good food, good mood.
+      </Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
+  page: {
+    flexGrow: 1,
     backgroundColor: Colors.background,
-    paddingHorizontal: 20,
-  },
-  header: {
-    marginTop: 55,
-    marginBottom: 24,
-    flexDirection: "row",
-    justifyContent: "space-between",
-    alignItems: "center",
-  },
-  greeting: {
-    fontSize: 13,
-    color: Colors.textSecondary,
-  },
-  brand: {
-    fontSize: 32,
-    fontWeight: "800",
-    color: Colors.primary,
-    marginTop: 4,
-  },
-  subtitle: {
-    fontSize: 15,
-    color: Colors.text,
-    marginTop: 5,
-  },
-  profileButton: {
-    width: 48,
-    height: 48,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  searchContainer: {
-    height: 54,
-    borderRadius: 16,
-    backgroundColor: Colors.surface,
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 15,
-    marginBottom: 24,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  searchInput: {
-    flex: 1,
-    marginLeft: 10,
-    fontSize: 14,
-    color: Colors.text,
-  },
-  filterButton: {
-    width: 38,
-    height: 38,
-    borderRadius: 12,
-    backgroundColor: Colors.primary,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  promoCard: {
-    backgroundColor: Colors.primary,
-    borderRadius: 24,
     padding: 22,
+  },
+  nav: {
+    marginTop: 30,
     flexDirection: "row",
-    alignItems: "center",
     justifyContent: "space-between",
-    overflow: "hidden",
-    marginBottom: 28,
+    alignItems: "center",
   },
-  promoContent: {
-    flex: 1,
+  logo: {
+    fontSize: 25,
+    fontWeight: "900",
+    color: Colors.primary,
   },
-  promoTag: {
-    color: Colors.accent,
+  hero: {
+    paddingTop: 38,
+  },
+  pill: {
+    alignSelf: "flex-start",
+    backgroundColor: "#FFF0E2",
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 30,
+  },
+  pillText: {
+    color: Colors.primary,
     fontSize: 11,
     fontWeight: "800",
     letterSpacing: 1,
   },
-  promoTitle: {
-    color: Colors.white,
-    fontSize: 25,
-    fontWeight: "800",
-    marginTop: 10,
-  },
-  promoDescription: {
-    color: Colors.white,
-    fontSize: 12,
-    marginTop: 8,
-  },
-  promoIcon: {
-    marginLeft: 8,
-  },
-  sectionHeader: {
-    marginBottom: 14,
-  },
-  sectionTitle: {
-    fontSize: 21,
-    fontWeight: "800",
+  title: {
+    fontSize: 39,
+    fontWeight: "900",
     color: Colors.text,
+    marginTop: 20,
+    lineHeight: 47,
   },
-  categoryList: {
-    gap: 10,
-    paddingBottom: 25,
-  },
-  categoryButton: {
-    paddingHorizontal: 18,
-    paddingVertical: 11,
-    borderRadius: 14,
-    backgroundColor: Colors.surface,
-    borderWidth: 1,
-    borderColor: Colors.border,
-  },
-  activeCategory: {
-    backgroundColor: Colors.primary,
-    borderColor: Colors.primary,
-  },
-  categoryText: {
-    fontSize: 13,
-    fontWeight: "600",
-    color: Colors.text,
-  },
-  activeCategoryText: {
-    color: Colors.white,
-  },
-  menuSubtitle: {
-    fontSize: 13,
+  subtitle: {
+    fontSize: 15,
     color: Colors.textSecondary,
-    marginTop: 5,
+    lineHeight: 24,
+    marginTop: 12,
   },
-  emptyMenu: {
-    alignItems: "center",
-    backgroundColor: Colors.surface,
-    padding: 28,
-    borderRadius: 22,
-    marginTop: 8,
-  },
-  emptyIcon: {
-    width: 72,
-    height: 72,
-    borderRadius: 24,
-    backgroundColor: "#FFE5E5",
+  foodArt: {
+    height: 205,
+    borderRadius: 28,
+    backgroundColor: Colors.primary,
+    marginTop: 26,
     alignItems: "center",
     justifyContent: "center",
   },
-  emptyTitle: {
-    fontSize: 17,
-    fontWeight: "800",
-    color: Colors.text,
-    marginTop: 16,
+  artBadge: {
+    position: "absolute",
+    bottom: 15,
+    right: 15,
+    backgroundColor: "#fff",
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
   },
-  emptyDescription: {
-    fontSize: 13,
+  artBadgeText: {
+    fontWeight: "700",
+    color: Colors.text,
+    fontSize: 12,
+  },
+  primary: {
+    backgroundColor: Colors.primary,
+    borderRadius: 16,
+    padding: 17,
+    marginTop: 24,
+    flexDirection: "row",
+    justifyContent: "center",
+    alignItems: "center",
+    gap: 10,
+  },
+  primaryText: {
+    color: "#fff",
+    fontWeight: "800",
+    fontSize: 16,
+  },
+  secondary: {
+    alignItems: "center",
+    padding: 17,
+  },
+  secondaryText: {
+    color: Colors.primary,
+    fontWeight: "700",
+    fontSize: 14,
+  },
+  features: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 20,
+    paddingVertical: 18,
+    borderTopWidth: 1,
+    borderColor: Colors.border,
+  },
+  feature: {
+    alignItems: "center",
+    gap: 7,
+  },
+  featureText: {
+    fontSize: 11,
     color: Colors.textSecondary,
-    textAlign: "center",
-    lineHeight: 20,
-    marginTop: 8,
+    fontWeight: "600",
   },
   footer: {
-    alignItems: "center",
-    paddingVertical: 30,
-  },
-  footerText: {
-    fontSize: 12,
+    textAlign: "center",
     color: Colors.textSecondary,
+    fontSize: 12,
+    paddingVertical: 18,
   },
 });
