@@ -1,3 +1,4 @@
+
 import { apiRequest } from "./api";
 
 export type PaymentInitialization = {
@@ -30,15 +31,19 @@ export async function initializePayment(
     "/payments/initialize",
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({ orderId }),
     }
   );
 
-  if (!response.success || !response.data?.authorizationUrl || !response.data.reference) {
-    throw new Error(response.message || "Unable to initialize Paystack checkout.");
+  if (
+    !response.success ||
+    !response.data?.authorizationUrl ||
+    !response.data.reference
+  ) {
+    throw new Error(
+      response.message || "Unable to initialize Paystack checkout."
+    );
   }
 
   return response.data;
@@ -52,15 +57,15 @@ export async function verifyPayment(
     "/payments/verify",
     {
       method: "POST",
-      headers: {
-        Authorization: `Bearer ${token}`,
-      },
+      headers: { Authorization: `Bearer ${token}` },
       body: JSON.stringify({ reference }),
     }
   );
 
   if (!response.success || response.data?.status !== "paid") {
-    throw new Error(response.message || "Payment could not be verified.");
+    throw new Error(
+      response.message || "Payment could not be verified."
+    );
   }
 
   return response.data;
