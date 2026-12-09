@@ -1,3 +1,4 @@
+
 import Constants from "expo-constants";
 import { Platform } from "react-native";
 
@@ -12,8 +13,6 @@ function getApiBaseUrl(): string {
     return "http://localhost:3002/api";
   }
 
-  // Expo Go exposes the computer's LAN host through the Metro host URI.
-
   const hostUri = Constants.expoConfig?.hostUri;
 
   if (hostUri) {
@@ -21,8 +20,6 @@ function getApiBaseUrl(): string {
     return `http://${host}:3002/api`;
   }
 
-  // Fallback to the IP previously configured for this project.
-  
   return "http://10.210.198.27:3002/api";
 }
 
@@ -38,6 +35,7 @@ export async function apiRequest<T>(
     response = await fetch(`${API_BASE_URL}${path}`, {
       ...options,
       headers: {
+        Accept: "application/json",
         "Content-Type": "application/json",
         ...(options.headers || {}),
       },
@@ -48,10 +46,30 @@ export async function apiRequest<T>(
     );
   }
 
-  const body = await response.json();
+  const responseText = await response.text();
+
+  let body: any = null;
+
+  if (responseText.trim()) {
+    try {
+      body = JSON.parse(responseText);
+    } catch {
+      const preview = responseText
+        .replace(/\s+/g, " ")
+        .slice(0, 180);
+
+      throw new Error(
+        `The API returned a non-JSON response (HTTP ${response.status}). Response: ${preview}`
+      );
+    }
+  }
 
   if (!response.ok) {
-    throw new Error(body.message || "Request failed");
+    throw new Error(
+      body?.message ||
+        body?.error ||
+        `Request failed with HTTP ${response.status}`
+    );
   }
 
   return body as T;
