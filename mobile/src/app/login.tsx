@@ -32,11 +32,23 @@ export default function LoginScreen() {
     setBusy(true);
 
     try {
-      await login(email.trim(), password);
-      router.replace("/home");
+      const loggedInUser = await login(
+        email.trim().toLowerCase(),
+        password
+      );
+
+      if (loggedInUser.role === "driver") {
+        router.replace("/driver");
+      } else if (loggedInUser.role === "admin") {
+        router.replace("/admin");
+      } else {
+        router.replace("/home");
+      }
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "Login failed"
+        e instanceof Error
+          ? e.message
+          : "Login failed. Please try again."
       );
     } finally {
       setBusy(false);
@@ -72,6 +84,7 @@ export default function LoginScreen() {
         placeholder="you@example.com"
         keyboardType="email-address"
         autoCapitalize="none"
+        autoCorrect={false}
         style={s.input}
       />
 
@@ -82,13 +95,14 @@ export default function LoginScreen() {
         onChangeText={setPassword}
         placeholder="Your password"
         secureTextEntry
+        autoCapitalize="none"
         style={s.input}
       />
 
       {!!error && <Text style={s.error}>{error}</Text>}
 
       <TouchableOpacity
-        style={s.button}
+        style={[s.button, busy && s.buttonDisabled]}
         onPress={submit}
         disabled={busy}
       >
@@ -159,6 +173,9 @@ const s = StyleSheet.create({
     alignItems: "center",
     marginTop: 26,
     minHeight: 52,
+  },
+  buttonDisabled: {
+    opacity: 0.7,
   },
   buttonText: {
     color: "#fff",

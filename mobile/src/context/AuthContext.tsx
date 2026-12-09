@@ -7,7 +7,7 @@ import React, {
 import * as SecureStore from "expo-secure-store";
 import { apiRequest } from "../lib/api";
 
-type User = {
+export type User = {
   id: string;
   first_name: string;
   last_name: string;
@@ -28,7 +28,7 @@ type AuthContextType = {
   user: User | null;
   token: string | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<void>;
+  login: (email: string, password: string) => Promise<User>;
   register: (values: Record<string, string>) => Promise<void>;
   logout: () => Promise<void>;
   updateUser: (user: User) => Promise<void>;
@@ -48,25 +48,30 @@ export function AuthProvider({
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    (async () => {
+    async function restoreSession() {
       try {
-        const savedToken =
-          await SecureStore.getItemAsync("lekker_token");
-
-        const savedUser =
-          await SecureStore.getItemAsync("lekker_user");
+        const savedToken = await SecureStore.getItemAsync("lekker_token");
+        const savedUser = await SecureStore.getItemAsync("lekker_user");
 
         if (savedToken && savedUser) {
+          const parsedUser = JSON.parse(savedUser) as User;
+
           setToken(savedToken);
-          setUser(JSON.parse(savedUser));
+          setUser(parsedUser);
         }
+      } catch (error) {
+        console.error("Session restoration failed:", error);
+        await SecureStore.deleteItemAsync("lekker_token");
+        await SecureStore.deleteItemAsync("lekker_user");
       } finally {
         setLoading(false);
       }
-    })();
+    }
+
+    void restoreSession();
   }, []);
 
-  async function save(result: AuthResult) {
+  async function save(result: AuthResult): Promise<void> {
     await SecureStore.setItemAsync(
       "lekker_token",
       result.token
@@ -84,21 +89,26 @@ export function AuthProvider({
   async function login(
     email: string,
     password: string
-  ) {
+  ): Promise<User> {
     const result = await apiRequest<AuthResult>(
       "/auth/login",
       {
         method: "POST",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({
+          email: email.trim().toLowerCase(),
+          password,
+        }),
       }
     );
 
     await save(result);
+
+    return result.user;
   }
 
   async function register(
     values: Record<string, string>
-  ) {
+  ): Promise<void> {
     const result = await apiRequest<AuthResult>(
       "/auth/register",
       {
@@ -110,12 +120,16 @@ export function AuthProvider({
     await save(result);
   }
 
-  async function updateUser(updatedUser: User) {
-    await SecureStore.setItemAsync("lekker_user", JSON.stringify(updatedUser));
+  async function updateUser(updatedUser: User): Promise<void> {
+    await SecureStore.setItemAsync(
+      "lekker_user",
+      JSON.stringify(updatedUser)
+    );
+
     setUser(updatedUser);
   }
 
-  async function logout() {
+  async function logout(): Promise<void> {
     await SecureStore.deleteItemAsync("lekker_token");
     await SecureStore.deleteItemAsync("lekker_user");
 
