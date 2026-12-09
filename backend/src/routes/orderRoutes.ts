@@ -5,11 +5,26 @@ import {
   getMyOrders,
   placeOrder,
 } from "../controllers/orderController";
+import { getMyOrderTracking } from "../controllers/customerTrackingController";
 
 const router = Router();
 
-router.get("/my-orders", authenticateToken, getMyOrders);
+router.get(
+  "/my-orders",
+  authenticateToken,
+  getMyOrders
+);
 
-router.post("/", authenticateToken, placeOrder);
+router.get(
+  "/:orderId/tracking",
+  authenticateToken,
+  getMyOrderTracking
+);
+
+router.post(
+  "/",
+  authenticateToken,
+  placeOrder
+);
 
 export default router;

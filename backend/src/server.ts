@@ -1,10 +1,13 @@
+
 import cors from "cors";
 import dotenv from "dotenv";
 import express from "express";
 import { testDatabaseConnection } from "./config/db";
 import adminCustomerRoutes from "./routes/adminCustomerRoutes";
 import adminRoutes from "./routes/adminRoutes";
+import adminDeliveryRoutes from "./routes/adminDeliveryRoutes";
 import authRoutes from "./routes/authRoutes";
+import driverRoutes from "./routes/driverRoutes";
 import menuRoutes from "./routes/menuRoutes";
 import orderRoutes from "./routes/orderRoutes";
 import paymentRoutes from "./routes/paymentRoutes";
@@ -38,7 +41,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
 app.use("/api/payments", paymentRoutes);
 app.use("/api/admin/customers", adminCustomerRoutes);
+app.use("/api/admin/deliveries", adminDeliveryRoutes);
 app.use("/api/admin", adminRoutes);
+app.use("/api/driver", driverRoutes);
 
 async function startServer(): Promise<void> {
   try {
