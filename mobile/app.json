@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "LekkerEats",
@@ -34,7 +35,19 @@
         }
       ],
       "expo-secure-store",
-      "expo-maps"
+      [
+        "expo-maps",
+        {
+          "requestLocationPermission": true,
+          "locationPermission": "Allow LekkerEats to show delivery location while you use the app."
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Allow LekkerEats drivers to share their location while using the app."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true,
