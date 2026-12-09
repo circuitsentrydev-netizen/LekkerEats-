@@ -1,16 +1,15 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    Alert,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  Alert,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Colors from "../constants/colors";
 import { useAuth } from "../context/AuthContext";
@@ -34,6 +33,7 @@ type FoodItem = {
 
 export default function AdminMenuScreen() {
   const { token } = useAuth();
+
   const [categories, setCategories] = useState<Category[]>([]);
   const [items, setItems] = useState<FoodItem[]>([]);
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -82,12 +82,17 @@ export default function AdminMenuScreen() {
   async function addItem() {
     const numericPrice = Number(price);
 
-    if (name.trim().length < 2 || !Number.isFinite(numericPrice) || numericPrice <= 0) {
+    if (
+      name.trim().length < 2 ||
+      !Number.isFinite(numericPrice) ||
+      numericPrice <= 0
+    ) {
       Alert.alert("Check details", "Enter an item name and a valid price.");
       return;
     }
 
     setSaving(true);
+
     try {
       await apiRequest("/admin/food-items", {
         method: "POST",
@@ -107,7 +112,9 @@ export default function AdminMenuScreen() {
       setDescription("");
       setPrice("");
       setImageUrl("");
+
       await loadMenu();
+
       Alert.alert("Success", "Menu item added.");
     } catch (error) {
       Alert.alert(
@@ -126,6 +133,7 @@ export default function AdminMenuScreen() {
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({ isAvailable: !item.is_available }),
       });
+
       await loadMenu();
     } catch (error) {
       Alert.alert(
@@ -144,7 +152,10 @@ export default function AdminMenuScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <TouchableOpacity style={styles.back} onPress={() => router.back()}>
         <Ionicons name="arrow-back" size={20} color={Colors.primary} />
         <Text style={styles.backText}>Dashboard</Text>
@@ -157,6 +168,7 @@ export default function AdminMenuScreen() {
         <Text style={styles.sectionTitle}>Add menu item</Text>
 
         <Text style={styles.label}>Category</Text>
+
         <View style={styles.categoryList}>
           {categories.map((category) => (
             <TouchableOpacity
@@ -186,6 +198,7 @@ export default function AdminMenuScreen() {
           value={name}
           onChangeText={setName}
         />
+
         <TextInput
           style={[styles.input, styles.multiline]}
           placeholder="Description"
@@ -194,6 +207,7 @@ export default function AdminMenuScreen() {
           onChangeText={setDescription}
           multiline
         />
+
         <TextInput
           style={styles.input}
           placeholder="Price (R)"
@@ -202,6 +216,7 @@ export default function AdminMenuScreen() {
           onChangeText={setPrice}
           keyboardType="decimal-pad"
         />
+
         <TextInput
           style={styles.input}
           placeholder="Image URL (optional)"
@@ -237,12 +252,15 @@ export default function AdminMenuScreen() {
           <View style={styles.itemCard} key={item.id}>
             <View style={styles.itemInfo}>
               <Text style={styles.itemName}>{item.name}</Text>
+
               <Text style={styles.itemCategory}>
                 {item.category_name || "Uncategorized"}
               </Text>
+
               <Text style={styles.itemPrice}>
                 R{Number(item.price).toFixed(2)}
               </Text>
+
               <Text
                 style={[
                   styles.status,
@@ -277,10 +295,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: Colors.background,
   },
-  back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 22 },
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 22,
+  },
   backText: { color: Colors.primary, fontWeight: "800" },
   title: { fontSize: 27, fontWeight: "900", color: Colors.text },
-  subtitle: { fontSize: 13, color: Colors.textSecondary, marginTop: 5, marginBottom: 22 },
+  subtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 5,
+    marginBottom: 22,
+  },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 18,
@@ -289,10 +317,29 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: 25,
   },
-  sectionTitle: { fontSize: 17, fontWeight: "900", color: Colors.text, marginBottom: 12 },
-  label: { fontSize: 12, fontWeight: "800", color: Colors.textSecondary, marginBottom: 8 },
-  categoryList: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 14 },
-  categoryChip: { padding: 10, borderRadius: 10, backgroundColor: "#F1F1F1" },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: Colors.text,
+    marginBottom: 12,
+  },
+  label: {
+    fontSize: 12,
+    fontWeight: "800",
+    color: Colors.textSecondary,
+    marginBottom: 8,
+  },
+  categoryList: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    marginBottom: 14,
+  },
+  categoryChip: {
+    padding: 10,
+    borderRadius: 10,
+    backgroundColor: "#F1F1F1",
+  },
   selectedChip: { backgroundColor: Colors.primary },
   categoryText: { fontSize: 12, color: Colors.text, fontWeight: "700" },
   selectedText: { color: Colors.white },
@@ -327,7 +374,12 @@ const styles = StyleSheet.create({
   itemInfo: { flex: 1 },
   itemName: { color: Colors.text, fontSize: 15, fontWeight: "900" },
   itemCategory: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
-  itemPrice: { color: Colors.primary, fontSize: 14, fontWeight: "900", marginTop: 6 },
+  itemPrice: {
+    color: Colors.primary,
+    fontSize: 14,
+    fontWeight: "900",
+    marginTop: 6,
+  },
   status: { fontSize: 11, fontWeight: "800", marginTop: 6 },
   available: { color: Colors.success },
   unavailable: { color: Colors.error },

@@ -43,7 +43,13 @@ type Order = {
 };
 
 export default function ProfileScreen() {
-  const { user, token, loading: authLoading, updateUser, logout } = useAuth();
+  const {
+    user,
+    token,
+    loading: authLoading,
+    updateUser,
+    logout,
+  } = useAuth();
 
   const [profile, setProfile] = useState<ProfileUser | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
@@ -61,28 +67,54 @@ export default function ProfileScreen() {
     if (authLoading) return;
 
     if (!token || !user) {
-      router.replace("/login");
       setLoadingPage(false);
+      router.replace("/login");
       return;
     }
 
     loadProfile();
   }, [authLoading, token, user?.id]);
 
+  async function clearInvalidSession() {
+    try {
+      await logout();
+    } finally {
+      router.replace("/login");
+    }
+  }
+
+  function isAuthError(error: unknown) {
+    const message =
+      error instanceof Error ? error.message : String(error);
+
+    return /invalid|expired|unauthorized|access denied|malformed token|missing token/i.test(
+      message
+    );
+  }
+
   async function loadProfile() {
-    if (!token) return;
+    if (!token) {
+      await clearInvalidSession();
+      return;
+    }
 
     setLoadingPage(true);
 
     try {
-      const profileResponse = await apiRequest<{
+      const response = await apiRequest<{
         success: boolean;
         user: ProfileUser;
       }>("/auth/profile", {
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
       });
 
-      const loadedUser = profileResponse.user;
+      const loadedUser = response.user;
+
+      if (!loadedUser) {
+        throw new Error("The server did not return profile details.");
+      }
 
       setProfile(loadedUser);
       setFirstName(loadedUser.first_name || "");
@@ -91,19 +123,43 @@ export default function ProfileScreen() {
       setPhone(loadedUser.phone || "");
       setAddress(loadedUser.address || "");
 
-      const ordersResponse = await apiRequest<{
-        success: boolean;
-        data: Order[];
-      }>("/orders/my-orders", {
-        headers: { Authorization: `Bearer ${token}` },
-      });
+      try {
+        const ordersResponse = await apiRequest<{
+          success: boolean;
+          data: Order[];
+        }>("/orders/my-orders", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        });
 
-      setOrders(Array.isArray(ordersResponse.data) ? ordersResponse.data : []);
+        setOrders(
+          Array.isArray(ordersResponse.data)
+            ? ordersResponse.data
+            : []
+        );
+      } catch (orderError) {
+        if (isAuthError(orderError)) {
+          await clearInvalidSession();
+          return;
+        }
+
+        setOrders([]);
+      }
     } catch (error) {
+      if (isAuthError(error)) {
+        await clearInvalidSession();
+        return;
+      }
+
       Alert.alert(
         "Unable to load profile",
-        error instanceof Error ? error.message : "Please try again."
+        error instanceof Error
+          ? error.message
+          : "Please try again."
       );
+
+      setProfile(null);
     } finally {
       setLoadingPage(false);
     }
@@ -111,11 +167,14 @@ export default function ProfileScreen() {
 
   async function saveProfile() {
     if (!token) {
-      router.replace("/login");
+      await clearInvalidSession();
       return;
     }
 
-    if (firstName.trim().length < 2 || lastName.trim().length < 2) {
+    if (
+      firstName.trim().length < 2 ||
+      lastName.trim().length < 2
+    ) {
       Alert.alert(
         "Check your name",
         "First and last name must contain at least 2 characters."
@@ -123,8 +182,13 @@ export default function ProfileScreen() {
       return;
     }
 
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-      Alert.alert("Check your email", "Enter a valid email address.");
+    if (
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())
+    ) {
+      Alert.alert(
+        "Check your email",
+        "Enter a valid email address."
+      );
       return;
     }
 
@@ -137,7 +201,9 @@ export default function ProfileScreen() {
         user: ProfileUser;
       }>("/auth/profile", {
         method: "PATCH",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+        },
         body: JSON.stringify({
           firstName: firstName.trim(),
           lastName: lastName.trim(),
@@ -151,11 +217,21 @@ export default function ProfileScreen() {
       await updateUser(response.user);
       setEditing(false);
 
-      Alert.alert("Profile saved", "Your profile details have been updated.");
+      Alert.alert(
+        "Profile saved",
+        "Your profile details have been updated."
+      );
     } catch (error) {
+      if (isAuthError(error)) {
+        await clearInvalidSession();
+        return;
+      }
+
       Alert.alert(
         "Could not save profile",
-        error instanceof Error ? error.message : "Please try again."
+        error instanceof Error
+          ? error.message
+          : "Please try again."
       );
     } finally {
       setSaving(false);
@@ -174,15 +250,14 @@ export default function ProfileScreen() {
     setEditing(false);
   }
 
-  async function handleLogout() {
+  function handleLogout() {
     Alert.alert("Log out", "Are you sure you want to log out?", [
       { text: "Cancel", style: "cancel" },
       {
         text: "Log out",
         style: "destructive",
         onPress: async () => {
-          await logout();
-          router.replace("/login");
+          await clearInvalidSession();
         },
       },
     ]);
@@ -192,7 +267,9 @@ export default function ProfileScreen() {
     return (
       <View style={styles.loadingContainer}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>Loading your profile...</Text>
+        <Text style={styles.loadingText}>
+          Loading your profile...
+        </Text>
       </View>
     );
   }
@@ -205,15 +282,37 @@ export default function ProfileScreen() {
           size={58}
           color={Colors.primary}
         />
-        <Text style={styles.emptyTitle}>Profile unavailable</Text>
-        <TouchableOpacity style={styles.primaryButton} onPress={loadProfile}>
-          <Text style={styles.primaryButtonText}>Try again</Text>
+
+        <Text style={styles.emptyTitle}>
+          Profile unavailable
+        </Text>
+
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={loadProfile}
+        >
+          <Text style={styles.primaryButtonText}>
+            Try again
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={styles.logoutButton}
+          onPress={handleLogout}
+        >
+          <Ionicons
+            name="log-out-outline"
+            size={20}
+            color={Colors.error}
+          />
+          <Text style={styles.logoutText}>Log out</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
-  const fullName = `${profile.first_name} ${profile.last_name}`.trim();
+  const fullName =
+    `${profile.first_name} ${profile.last_name}`.trim();
 
   return (
     <ScrollView
@@ -227,12 +326,18 @@ export default function ProfileScreen() {
           style={styles.backButton}
           onPress={() => router.back()}
         >
-          <Ionicons name="arrow-back" size={22} color={Colors.text} />
+          <Ionicons
+            name="arrow-back"
+            size={22}
+            color={Colors.text}
+          />
         </TouchableOpacity>
 
         <View>
           <Text style={styles.headerTitle}>My Profile</Text>
-          <Text style={styles.headerSubtitle}>Your account and orders</Text>
+          <Text style={styles.headerSubtitle}>
+            Your account and orders
+          </Text>
         </View>
       </View>
 
@@ -248,7 +353,10 @@ export default function ProfileScreen() {
           <Text style={styles.bannerName}>
             {fullName || "LekkerEats customer"}
           </Text>
-          <Text style={styles.bannerEmail}>{profile.email}</Text>
+
+          <Text style={styles.bannerEmail}>
+            {profile.email}
+          </Text>
 
           <View style={styles.memberTag}>
             <Ionicons
@@ -256,6 +364,7 @@ export default function ProfileScreen() {
               size={13}
               color={Colors.success}
             />
+
             <Text style={styles.memberTagText}>
               {profile.role === "admin"
                 ? "Administrator account"
@@ -279,7 +388,10 @@ export default function ProfileScreen() {
           </View>
 
           <View style={styles.adminInfo}>
-            <Text style={styles.adminTitle}>Admin Dashboard</Text>
+            <Text style={styles.adminTitle}>
+              Admin Dashboard
+            </Text>
+
             <Text style={styles.adminDescription}>
               Manage categories, menu items and customer orders.
             </Text>
@@ -294,7 +406,9 @@ export default function ProfileScreen() {
       )}
 
       <View style={styles.sectionHeader}>
-        <Text style={styles.sectionTitle}>Personal details</Text>
+        <Text style={styles.sectionTitle}>
+          Personal details
+        </Text>
 
         {!editing && (
           <TouchableOpacity
@@ -318,12 +432,14 @@ export default function ProfileScreen() {
           editing={editing}
           onChange={setFirstName}
         />
+
         <ProfileField
           label="Last name"
           value={lastName}
           editing={editing}
           onChange={setLastName}
         />
+
         <ProfileField
           label="Email address"
           value={email}
@@ -331,6 +447,7 @@ export default function ProfileScreen() {
           onChange={setEmail}
           keyboardType="email-address"
         />
+
         <ProfileField
           label="Contact number"
           value={phone}
@@ -338,6 +455,7 @@ export default function ProfileScreen() {
           onChange={setPhone}
           keyboardType="phone-pad"
         />
+
         <ProfileField
           label="Delivery address"
           value={address}
@@ -353,7 +471,9 @@ export default function ProfileScreen() {
               onPress={cancelEditing}
               disabled={saving}
             >
-              <Text style={styles.cancelButtonText}>Cancel</Text>
+              <Text style={styles.cancelButtonText}>
+                Cancel
+              </Text>
             </TouchableOpacity>
 
             <TouchableOpacity
@@ -364,7 +484,9 @@ export default function ProfileScreen() {
               {saving ? (
                 <ActivityIndicator color={Colors.white} />
               ) : (
-                <Text style={styles.primaryButtonText}>Save changes</Text>
+                <Text style={styles.primaryButtonText}>
+                  Save changes
+                </Text>
               )}
             </TouchableOpacity>
           </View>
@@ -374,18 +496,30 @@ export default function ProfileScreen() {
       <View style={styles.ordersHeading}>
         <View>
           <Text style={styles.sectionTitle}>My orders</Text>
-          <Text style={styles.ordersSubtitle}>Your recent order history</Text>
+          <Text style={styles.ordersSubtitle}>
+            Your recent order history
+          </Text>
         </View>
 
         <View style={styles.orderCount}>
-          <Text style={styles.orderCountText}>{orders.length}</Text>
+          <Text style={styles.orderCountText}>
+            {orders.length}
+          </Text>
         </View>
       </View>
 
       {orders.length === 0 ? (
         <View style={styles.emptyOrders}>
-          <Ionicons name="receipt-outline" size={42} color={Colors.primary} />
-          <Text style={styles.emptyTitle}>No orders yet</Text>
+          <Ionicons
+            name="receipt-outline"
+            size={42}
+            color={Colors.primary}
+          />
+
+          <Text style={styles.emptyTitle}>
+            No orders yet
+          </Text>
+
           <Text style={styles.emptyDescription}>
             Your orders will appear here after you place one.
           </Text>
@@ -394,7 +528,9 @@ export default function ProfileScreen() {
             style={styles.primaryButton}
             onPress={() => router.replace("/home")}
           >
-            <Text style={styles.primaryButtonText}>Explore menu</Text>
+            <Text style={styles.primaryButtonText}>
+              Explore menu
+            </Text>
           </TouchableOpacity>
         </View>
       ) : (
@@ -405,32 +541,47 @@ export default function ProfileScreen() {
                 <Text style={styles.orderNumber}>
                   Order #{order.order_number}
                 </Text>
+
                 <Text style={styles.orderDate}>
-                  {new Date(order.created_at).toLocaleDateString("en-ZA", {
-                    day: "2-digit",
-                    month: "short",
-                    year: "numeric",
-                  })}
+                  {new Date(order.created_at).toLocaleDateString(
+                    "en-ZA",
+                    {
+                      day: "2-digit",
+                      month: "short",
+                      year: "numeric",
+                    }
+                  )}
                 </Text>
               </View>
 
               <View style={styles.statusPill}>
                 <Text style={styles.statusText}>
-                  {(order.status || "pending").replace(/_/g, " ")}
+                  {(order.status || "pending").replace(
+                    /_/g,
+                    " "
+                  )}
                 </Text>
               </View>
             </View>
 
             {(order.items || []).map((item, index) => (
-              <Text style={styles.orderItem} key={index}>
+              <Text
+                style={styles.orderItem}
+                key={`${order.id}-${index}`}
+              >
                 {item.quantity} × {item.item_name}
               </Text>
             ))}
 
             <View style={styles.orderBottom}>
               <Text style={styles.paymentStatus}>
-                Payment: {(order.payment_status || "pending").replace(/_/g, " ")}
+                Payment:{" "}
+                {(order.payment_status || "pending").replace(
+                  /_/g,
+                  " "
+                )}
               </Text>
+
               <Text style={styles.orderTotal}>
                 R{Number(order.total).toFixed(2)}
               </Text>
@@ -439,8 +590,16 @@ export default function ProfileScreen() {
         ))
       )}
 
-      <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-        <Ionicons name="log-out-outline" size={20} color={Colors.error} />
+      <TouchableOpacity
+        style={styles.logoutButton}
+        onPress={handleLogout}
+      >
+        <Ionicons
+          name="log-out-outline"
+          size={20}
+          color={Colors.error}
+        />
+
         <Text style={styles.logoutText}>Log out</Text>
       </TouchableOpacity>
     </ScrollView>
@@ -468,11 +627,16 @@ function ProfileField({
 
       {editing ? (
         <TextInput
-          style={[styles.fieldInput, multiline && styles.multilineInput]}
+          style={[
+            styles.fieldInput,
+            multiline && styles.multilineInput,
+          ]}
           value={value}
           onChangeText={onChange}
           keyboardType={keyboardType || "default"}
-          autoCapitalize={keyboardType === "email-address" ? "none" : "words"}
+          autoCapitalize={
+            keyboardType === "email-address" ? "none" : "words"
+          }
           multiline={multiline}
           textAlignVertical={multiline ? "top" : "center"}
           placeholder={label}
@@ -488,16 +652,27 @@ function ProfileField({
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, backgroundColor: Colors.background },
-  content: { paddingHorizontal: 20, paddingTop: 54, paddingBottom: 35 },
+  container: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  content: {
+    paddingHorizontal: 20,
+    paddingTop: 54,
+    paddingBottom: 35,
+  },
   loadingContainer: {
     flex: 1,
     backgroundColor: Colors.background,
     alignItems: "center",
     justifyContent: "center",
     gap: 12,
+    padding: 20,
   },
-  loadingText: { color: Colors.textSecondary, fontSize: 14 },
+  loadingText: {
+    color: Colors.textSecondary,
+    fontSize: 14,
+  },
   header: {
     flexDirection: "row",
     alignItems: "center",
@@ -512,8 +687,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  headerTitle: { color: Colors.text, fontSize: 25, fontWeight: "900" },
-  headerSubtitle: { color: Colors.textSecondary, fontSize: 13, marginTop: 3 },
+  headerTitle: {
+    color: Colors.text,
+    fontSize: 25,
+    fontWeight: "900",
+  },
+  headerSubtitle: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    marginTop: 3,
+  },
   profileBanner: {
     flexDirection: "row",
     alignItems: "center",
@@ -532,12 +715,36 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  avatarText: { color: Colors.white, fontSize: 22, fontWeight: "900" },
-  bannerDetails: { flex: 1, marginLeft: 14 },
-  bannerName: { color: Colors.text, fontSize: 17, fontWeight: "900" },
-  bannerEmail: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
-  memberTag: { flexDirection: "row", alignItems: "center", gap: 5, marginTop: 7 },
-  memberTagText: { color: Colors.success, fontSize: 11, fontWeight: "700" },
+  avatarText: {
+    color: Colors.white,
+    fontSize: 22,
+    fontWeight: "900",
+  },
+  bannerDetails: {
+    flex: 1,
+    marginLeft: 14,
+  },
+  bannerName: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: "900",
+  },
+  bannerEmail: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  memberTag: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 5,
+    marginTop: 7,
+  },
+  memberTagText: {
+    color: Colors.success,
+    fontSize: 11,
+    fontWeight: "700",
+  },
   adminCard: {
     flexDirection: "row",
     alignItems: "center",
@@ -556,8 +763,15 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  adminInfo: { flex: 1, marginHorizontal: 12 },
-  adminTitle: { color: Colors.text, fontSize: 14, fontWeight: "900" },
+  adminInfo: {
+    flex: 1,
+    marginHorizontal: 12,
+  },
+  adminTitle: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: "900",
+  },
   adminDescription: {
     color: Colors.textSecondary,
     fontSize: 11,
@@ -570,7 +784,11 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 12,
   },
-  sectionTitle: { color: Colors.text, fontSize: 19, fontWeight: "900" },
+  sectionTitle: {
+    color: Colors.text,
+    fontSize: 19,
+    fontWeight: "900",
+  },
   editButton: {
     flexDirection: "row",
     alignItems: "center",
@@ -580,7 +798,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: "#FFF0F0",
   },
-  editButtonText: { color: Colors.primary, fontSize: 13, fontWeight: "800" },
+  editButtonText: {
+    color: Colors.primary,
+    fontSize: 13,
+    fontWeight: "800",
+  },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 20,
@@ -590,9 +812,22 @@ const styles = StyleSheet.create({
     paddingVertical: 4,
     marginBottom: 25,
   },
-  field: { paddingVertical: 13, borderBottomWidth: 1, borderBottomColor: Colors.border },
-  fieldLabel: { color: Colors.textSecondary, fontSize: 12, fontWeight: "700", marginBottom: 7 },
-  fieldValue: { color: Colors.text, fontSize: 14, fontWeight: "600" },
+  field: {
+    paddingVertical: 13,
+    borderBottomWidth: 1,
+    borderBottomColor: Colors.border,
+  },
+  fieldLabel: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    fontWeight: "700",
+    marginBottom: 7,
+  },
+  fieldValue: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: "600",
+  },
   fieldInput: {
     minHeight: 42,
     borderRadius: 11,
@@ -603,10 +838,27 @@ const styles = StyleSheet.create({
     color: Colors.text,
     fontSize: 14,
   },
-  multilineInput: { minHeight: 78, paddingTop: 10 },
-  actions: { flexDirection: "row", justifyContent: "flex-end", gap: 10, paddingVertical: 15 },
-  cancelButton: { paddingHorizontal: 18, paddingVertical: 13, borderRadius: 12, backgroundColor: "#F1F1F1" },
-  cancelButtonText: { color: Colors.text, fontSize: 13, fontWeight: "800" },
+  multilineInput: {
+    minHeight: 78,
+    paddingTop: 10,
+  },
+  actions: {
+    flexDirection: "row",
+    justifyContent: "flex-end",
+    gap: 10,
+    paddingVertical: 15,
+  },
+  cancelButton: {
+    paddingHorizontal: 18,
+    paddingVertical: 13,
+    borderRadius: 12,
+    backgroundColor: "#F1F1F1",
+  },
+  cancelButtonText: {
+    color: Colors.text,
+    fontSize: 13,
+    fontWeight: "800",
+  },
   primaryButton: {
     backgroundColor: Colors.primary,
     paddingHorizontal: 18,
@@ -615,11 +867,35 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  primaryButtonText: { color: Colors.white, fontSize: 13, fontWeight: "800" },
-  ordersHeading: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
-  ordersSubtitle: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
-  orderCount: { width: 34, height: 34, borderRadius: 12, backgroundColor: "#FFF0F0", alignItems: "center", justifyContent: "center" },
-  orderCountText: { color: Colors.primary, fontSize: 14, fontWeight: "900" },
+  primaryButtonText: {
+    color: Colors.white,
+    fontSize: 13,
+    fontWeight: "800",
+  },
+  ordersHeading: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+    marginBottom: 14,
+  },
+  ordersSubtitle: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    marginTop: 4,
+  },
+  orderCount: {
+    width: 34,
+    height: 34,
+    borderRadius: 12,
+    backgroundColor: "#FFF0F0",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  orderCountText: {
+    color: Colors.primary,
+    fontSize: 14,
+    fontWeight: "900",
+  },
   emptyOrders: {
     alignItems: "center",
     backgroundColor: Colors.surface,
@@ -628,18 +904,94 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  emptyTitle: { color: Colors.text, fontSize: 17, fontWeight: "900", marginTop: 12 },
-  emptyDescription: { color: Colors.textSecondary, fontSize: 13, textAlign: "center", lineHeight: 20, marginTop: 7, marginBottom: 15 },
-  orderCard: { backgroundColor: Colors.surface, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, padding: 15, marginBottom: 12 },
-  orderTop: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", marginBottom: 12 },
-  orderNumber: { color: Colors.text, fontSize: 14, fontWeight: "900" },
-  orderDate: { color: Colors.textSecondary, fontSize: 11, marginTop: 4 },
-  statusPill: { backgroundColor: "#FFF0F0", paddingHorizontal: 10, paddingVertical: 6, borderRadius: 9 },
-  statusText: { color: Colors.primary, fontSize: 11, fontWeight: "800", textTransform: "capitalize" },
-  orderItem: { color: Colors.textSecondary, fontSize: 12, marginBottom: 5 },
-  orderBottom: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", borderTopWidth: 1, borderTopColor: Colors.border, paddingTop: 11, marginTop: 6 },
-  paymentStatus: { color: Colors.textSecondary, fontSize: 11, textTransform: "capitalize" },
-  orderTotal: { color: Colors.primary, fontSize: 16, fontWeight: "900" },
-  logoutButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8, borderWidth: 1, borderColor: "#F4CACA", borderRadius: 15, padding: 15, marginTop: 18 },
-  logoutText: { color: Colors.error, fontSize: 14, fontWeight: "800" },
+  emptyTitle: {
+    color: Colors.text,
+    fontSize: 17,
+    fontWeight: "900",
+    marginTop: 12,
+  },
+  emptyDescription: {
+    color: Colors.textSecondary,
+    fontSize: 13,
+    textAlign: "center",
+    lineHeight: 20,
+    marginTop: 7,
+    marginBottom: 15,
+  },
+  orderCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: Colors.border,
+    padding: 15,
+    marginBottom: 12,
+  },
+  orderTop: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    justifyContent: "space-between",
+    marginBottom: 12,
+  },
+  orderNumber: {
+    color: Colors.text,
+    fontSize: 14,
+    fontWeight: "900",
+  },
+  orderDate: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    marginTop: 4,
+  },
+  statusPill: {
+    backgroundColor: "#FFF0F0",
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 9,
+  },
+  statusText: {
+    color: Colors.primary,
+    fontSize: 11,
+    fontWeight: "800",
+    textTransform: "capitalize",
+  },
+  orderItem: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    marginBottom: 5,
+  },
+  orderBottom: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    borderTopWidth: 1,
+    borderTopColor: Colors.border,
+    paddingTop: 11,
+    marginTop: 6,
+  },
+  paymentStatus: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    textTransform: "capitalize",
+  },
+  orderTotal: {
+    color: Colors.primary,
+    fontSize: 16,
+    fontWeight: "900",
+  },
+  logoutButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    borderWidth: 1,
+    borderColor: "#F4CACA",
+    borderRadius: 15,
+    padding: 15,
+    marginTop: 18,
+  },
+  logoutText: {
+    color: Colors.error,
+    fontSize: 14,
+    fontWeight: "800",
+  },
 });

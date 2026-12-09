@@ -1,14 +1,13 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import {
-    ActivityIndicator,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TouchableOpacity,
-    View,
+  ActivityIndicator,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
 } from "react-native";
 import Colors from "../constants/colors";
 import { useAuth } from "../context/AuthContext";
@@ -34,6 +33,12 @@ const sections = [
     description: "View orders and update their status.",
     icon: "receipt-outline" as const,
     route: "/admin-orders",
+  },
+  {
+    title: "Customers",
+    description: "View registered customers and order totals.",
+    icon: "people-outline" as const,
+    route: "/admin-customers",
   },
 ];
 
@@ -67,9 +72,7 @@ export default function AdminDashboardScreen() {
       setDashboard(response.data || response);
     } catch (err) {
       setError(
-        err instanceof Error
-          ? err.message
-          : "Unable to load dashboard."
+        err instanceof Error ? err.message : "Unable to load dashboard."
       );
     } finally {
       setLoading(false);
@@ -96,9 +99,7 @@ export default function AdminDashboardScreen() {
         : data;
 
     return Object.entries(source).filter(
-      ([, value]) =>
-        typeof value === "number" ||
-        typeof value === "string"
+      ([, value]) => typeof value === "number" || typeof value === "string"
     );
   }
 
@@ -106,9 +107,7 @@ export default function AdminDashboardScreen() {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color={Colors.primary} />
-        <Text style={styles.loadingText}>
-          Loading dashboard...
-        </Text>
+        <Text style={styles.loadingText}>Loading dashboard...</Text>
       </View>
     );
   }
@@ -121,9 +120,7 @@ export default function AdminDashboardScreen() {
           size={56}
           color={Colors.primary}
         />
-
         <Text style={styles.title}>Admin access required</Text>
-
         <Text style={styles.description}>
           This dashboard is only available to authorized administrators.
         </Text>
@@ -146,28 +143,15 @@ export default function AdminDashboardScreen() {
     >
       <View style={styles.header}>
         <View style={styles.headerText}>
-          <Text style={styles.eyebrow}>
-            LEKKEREATS MANAGEMENT
-          </Text>
-
-          <Text style={styles.title}>
-            Admin Dashboard
-          </Text>
-
+          <Text style={styles.eyebrow}>LEKKEREATS MANAGEMENT</Text>
+          <Text style={styles.title}>Admin Dashboard</Text>
           <Text style={styles.description}>
             Welcome, {user.first_name}.
           </Text>
         </View>
 
-        <TouchableOpacity
-          style={styles.refreshButton}
-          onPress={loadDashboard}
-        >
-          <Ionicons
-            name="refresh-outline"
-            size={22}
-            color={Colors.primary}
-          />
+        <TouchableOpacity style={styles.refreshButton} onPress={loadDashboard}>
+          <Ionicons name="refresh-outline" size={22} color={Colors.primary} />
         </TouchableOpacity>
       </View>
 
@@ -178,13 +162,9 @@ export default function AdminDashboardScreen() {
             size={26}
             color={Colors.error}
           />
-
           <Text style={styles.errorText}>{error}</Text>
 
-          <TouchableOpacity
-            style={styles.button}
-            onPress={loadDashboard}
-          >
+          <TouchableOpacity style={styles.button} onPress={loadDashboard}>
             <Text style={styles.buttonText}>Try again</Text>
           </TouchableOpacity>
         </View>
@@ -196,13 +176,9 @@ export default function AdminDashboardScreen() {
             {dashboard &&
               getStats(dashboard).map(([key, value]) => (
                 <View style={styles.statCard} key={key}>
-                  <Text style={styles.statLabel}>
-                    {formatLabel(key)}
-                  </Text>
-
+                  <Text style={styles.statLabel}>{formatLabel(key)}</Text>
                   <Text style={styles.statValue}>
-                    {typeof value === "number" ||
-                    typeof value === "string"
+                    {typeof value === "number" || typeof value === "string"
                       ? value.toLocaleString("en-ZA")
                       : JSON.stringify(value)}
                   </Text>
@@ -219,24 +195,15 @@ export default function AdminDashboardScreen() {
           key={section.title}
           style={styles.sectionCard}
           onPress={() =>
-            router.push(
-              section.route as Parameters<typeof router.push>[0]
-            )
+            router.push(section.route as Parameters<typeof router.push>[0])
           }
         >
           <View style={styles.sectionIcon}>
-            <Ionicons
-              name={section.icon}
-              size={24}
-              color={Colors.primary}
-            />
+            <Ionicons name={section.icon} size={24} color={Colors.primary} />
           </View>
 
           <View style={styles.sectionInfo}>
-            <Text style={styles.sectionName}>
-              {section.title}
-            </Text>
-
+            <Text style={styles.sectionName}>{section.title}</Text>
             <Text style={styles.sectionDescription}>
               {section.description}
             </Text>
@@ -254,24 +221,15 @@ export default function AdminDashboardScreen() {
         style={styles.button}
         onPress={() => router.replace("/home")}
       >
-        <Text style={styles.buttonText}>
-          Back to LekkerEats
-        </Text>
+        <Text style={styles.buttonText}>Back to LekkerEats</Text>
       </TouchableOpacity>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: Colors.background,
-  },
-  content: {
-    padding: 20,
-    paddingTop: 55,
-    paddingBottom: 35,
-  },
+  container: { flex: 1, backgroundColor: Colors.background },
+  content: { padding: 20, paddingTop: 55, paddingBottom: 35 },
   center: {
     flex: 1,
     backgroundColor: Colors.background,
@@ -286,9 +244,7 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginBottom: 25,
   },
-  headerText: {
-    flex: 1,
-  },
+  headerText: { flex: 1 },
   eyebrow: {
     fontSize: 10,
     fontWeight: "900",
@@ -296,11 +252,7 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     marginBottom: 8,
   },
-  title: {
-    fontSize: 25,
-    fontWeight: "900",
-    color: Colors.text,
-  },
+  title: { fontSize: 25, fontWeight: "900", color: Colors.text },
   description: {
     fontSize: 13,
     color: Colors.textSecondary,
@@ -324,11 +276,7 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     marginTop: 10,
   },
-  statsGrid: {
-    flexDirection: "row",
-    flexWrap: "wrap",
-    gap: 12,
-  },
+  statsGrid: { flexDirection: "row", flexWrap: "wrap", gap: 12 },
   statCard: {
     width: "47%",
     flexGrow: 1,
@@ -368,15 +316,8 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "center",
   },
-  sectionInfo: {
-    flex: 1,
-    marginHorizontal: 12,
-  },
-  sectionName: {
-    fontSize: 14,
-    fontWeight: "900",
-    color: Colors.text,
-  },
+  sectionInfo: { flex: 1, marginHorizontal: 12 },
+  sectionName: { fontSize: 14, fontWeight: "900", color: Colors.text },
   sectionDescription: {
     fontSize: 11,
     color: Colors.textSecondary,
@@ -391,11 +332,7 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  errorText: {
-    color: Colors.error,
-    fontSize: 13,
-    textAlign: "center",
-  },
+  errorText: { color: Colors.error, fontSize: 13, textAlign: "center" },
   button: {
     backgroundColor: Colors.primary,
     padding: 15,
@@ -403,13 +340,6 @@ const styles = StyleSheet.create({
     alignItems: "center",
     marginTop: 18,
   },
-  buttonText: {
-    color: Colors.white,
-    fontSize: 14,
-    fontWeight: "800",
-  },
-  loadingText: {
-    fontSize: 14,
-    color: Colors.textSecondary,
-  },
+  buttonText: { color: Colors.white, fontSize: 14, fontWeight: "800" },
+  loadingText: { fontSize: 14, color: Colors.textSecondary },
 });

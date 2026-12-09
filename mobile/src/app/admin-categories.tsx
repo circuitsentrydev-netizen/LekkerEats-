@@ -1,4 +1,3 @@
-
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -39,6 +38,7 @@ export default function AdminCategoriesScreen() {
       }>("/admin/categories", {
         headers: { Authorization: `Bearer ${token}` },
       });
+
       setCategories(response.data || []);
     } catch (error) {
       Alert.alert(
@@ -61,6 +61,7 @@ export default function AdminCategoriesScreen() {
     }
 
     setSaving(true);
+
     try {
       await apiRequest("/admin/categories", {
         method: "POST",
@@ -74,6 +75,7 @@ export default function AdminCategoriesScreen() {
       setName("");
       setDescription("");
       await loadCategories();
+
       Alert.alert("Success", "Category added.");
     } catch (error) {
       Alert.alert(
@@ -92,6 +94,7 @@ export default function AdminCategoriesScreen() {
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({ isActive: !category.is_active }),
       });
+
       await loadCategories();
     } catch (error) {
       Alert.alert(
@@ -110,7 +113,10 @@ export default function AdminCategoriesScreen() {
   }
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <ScrollView
+      style={styles.container}
+      contentContainerStyle={styles.content}
+    >
       <TouchableOpacity style={styles.back} onPress={() => router.back()}>
         <Ionicons name="arrow-back" size={20} color={Colors.primary} />
         <Text style={styles.backText}>Dashboard</Text>
@@ -121,6 +127,7 @@ export default function AdminCategoriesScreen() {
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>Add category</Text>
+
         <TextInput
           style={styles.input}
           placeholder="Category name"
@@ -128,6 +135,7 @@ export default function AdminCategoriesScreen() {
           value={name}
           onChangeText={setName}
         />
+
         <TextInput
           style={[styles.input, styles.multiline]}
           placeholder="Description (optional)"
@@ -136,6 +144,7 @@ export default function AdminCategoriesScreen() {
           onChangeText={setDescription}
           multiline
         />
+
         <TouchableOpacity
           style={styles.button}
           onPress={addCategory}
@@ -158,9 +167,11 @@ export default function AdminCategoriesScreen() {
           <View style={styles.categoryCard} key={category.id}>
             <View style={styles.categoryInfo}>
               <Text style={styles.categoryName}>{category.name}</Text>
+
               <Text style={styles.categoryDescription}>
                 {category.description || "No description"}
               </Text>
+
               <Text
                 style={[
                   styles.status,
@@ -170,6 +181,7 @@ export default function AdminCategoriesScreen() {
                 {category.is_active ? "Active" : "Inactive"}
               </Text>
             </View>
+
             <TouchableOpacity
               style={styles.toggle}
               onPress={() => toggleCategory(category)}
@@ -194,10 +206,20 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     backgroundColor: Colors.background,
   },
-  back: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 22 },
+  back: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 22,
+  },
   backText: { color: Colors.primary, fontWeight: "800" },
   title: { fontSize: 27, fontWeight: "900", color: Colors.text },
-  subtitle: { fontSize: 13, color: Colors.textSecondary, marginTop: 5, marginBottom: 22 },
+  subtitle: {
+    fontSize: 13,
+    color: Colors.textSecondary,
+    marginTop: 5,
+    marginBottom: 22,
+  },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: 18,
@@ -206,7 +228,12 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     marginBottom: 25,
   },
-  sectionTitle: { fontSize: 17, fontWeight: "900", color: Colors.text, marginBottom: 12 },
+  sectionTitle: {
+    fontSize: 17,
+    fontWeight: "900",
+    color: Colors.text,
+    marginBottom: 12,
+  },
   input: {
     backgroundColor: Colors.white,
     borderWidth: 1,
@@ -236,7 +263,11 @@ const styles = StyleSheet.create({
   },
   categoryInfo: { flex: 1 },
   categoryName: { color: Colors.text, fontSize: 15, fontWeight: "900" },
-  categoryDescription: { color: Colors.textSecondary, fontSize: 12, marginTop: 4 },
+  categoryDescription: {
+    color: Colors.textSecondary,
+    fontSize: 12,
+    marginTop: 4,
+  },
   status: { fontSize: 11, fontWeight: "800", marginTop: 7 },
   active: { color: Colors.success },
   inactive: { color: Colors.error },
