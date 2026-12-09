@@ -1,3 +1,4 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
@@ -14,6 +15,13 @@ import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
 
 type DashboardData = Record<string, unknown>;
+
+type Customer = {
+  id: string;
+  first_name?: string;
+  last_name?: string;
+  email?: string;
+};
 
 const sections = [
   {
@@ -46,6 +54,7 @@ export default function AdminDashboardScreen() {
   const { user, token, loading: authLoading } = useAuth();
 
   const [dashboard, setDashboard] = useState<DashboardData | null>(null);
+  const [customersCount, setCustomersCount] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -60,16 +69,32 @@ export default function AdminDashboardScreen() {
     setError("");
 
     try {
-      const response = await apiRequest<{
-        success: boolean;
-        data?: DashboardData;
-      }>("/admin/dashboard", {
-        headers: {
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      const [dashboardResponse, customersResponse] = await Promise.all([
+        apiRequest<{
+          success: boolean;
+          data?: DashboardData;
+        }>("/admin/dashboard", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+        apiRequest<{
+          success: boolean;
+          data?: Customer[];
+        }>("/admin/customers", {
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+      ]);
 
-      setDashboard(response.data || response);
+      setDashboard(dashboardResponse.data || dashboardResponse);
+
+      const customers = Array.isArray(customersResponse.data)
+        ? customersResponse.data
+        : [];
+
+      setCustomersCount(customers.length);
     } catch (err) {
       setError(
         err instanceof Error ? err.message : "Unable to load dashboard."
@@ -92,7 +117,19 @@ export default function AdminDashboardScreen() {
       .replace(/\b\w/g, (letter) => letter.toUpperCase());
   }
 
-  function getStats(data: DashboardData) {
+  function formatStatValue(value: unknown): string {
+    if (typeof value === "number") {
+      return value.toLocaleString("en-ZA");
+    }
+
+    if (typeof value === "string") {
+      return value;
+    }
+
+    return "--";
+  }
+
+  function getStats(data: DashboardData): [string, unknown][] {
     const source =
       typeof data.stats === "object" && data.stats !== null
         ? (data.stats as DashboardData)
@@ -135,6 +172,12 @@ export default function AdminDashboardScreen() {
     );
   }
 
+  const stats = dashboard ? getStats(dashboard) : [];
+
+  const hasCustomerStat = stats.some(([key]) =>
+    key.toLowerCase().replace(/[_\s]/g, "").includes("customer")
+  );
+
   return (
     <ScrollView
       style={styles.container}
@@ -150,7 +193,10 @@ export default function AdminDashboardScreen() {
           </Text>
         </View>
 
-        <TouchableOpacity style={styles.refreshButton} onPress={loadDashboard}>
+        <TouchableOpacity
+          style={styles.refreshButton}
+          onPress={loadDashboard}
+        >
           <Ionicons name="refresh-outline" size={22} color={Colors.primary} />
         </TouchableOpacity>
       </View>
@@ -173,17 +219,76 @@ export default function AdminDashboardScreen() {
           <Text style={styles.sectionTitle}>Overview</Text>
 
           <View style={styles.statsGrid}>
-            {dashboard &&
-              getStats(dashboard).map(([key, value]) => (
+            {stats.map(([key, value]) => {
+              const isCustomerStat = key
+                .toLowerCase()
+                .replace(/[_\s]/g, "")
+                .includes("customer");
+
+              if (isCustomerStat) {
+                return (
+                  <TouchableOpacity
+                    key={key}
+                    style={[styles.statCard, styles.clickableStat]}
+                    activeOpacity={0.75}
+                    onPress={() => router.push("/admin-customers")}
+                  >
+                    <View style={styles.statHeader}>
+                      <Text style={styles.statLabel}>Total Customers</Text>
+                      <Ionicons
+                        name="chevron-forward-circle"
+                        size={22}
+                        color={Colors.primary}
+                      />
+                    </View>
+
+                    <Text style={styles.statValue}>
+                      {customersCount !== null
+                        ? customersCount.toLocaleString("en-ZA")
+                        : formatStatValue(value)}
+                    </Text>
+
+                    <Text style={styles.statHint}>
+                      Tap to view customers
+                    </Text>
+                  </TouchableOpacity>
+                );
+              }
+
+              return (
                 <View style={styles.statCard} key={key}>
                   <Text style={styles.statLabel}>{formatLabel(key)}</Text>
                   <Text style={styles.statValue}>
-                    {typeof value === "number" || typeof value === "string"
-                      ? value.toLocaleString("en-ZA")
-                      : JSON.stringify(value)}
+                    {formatStatValue(value)}
                   </Text>
                 </View>
-              ))}
+              );
+            })}
+
+            {!hasCustomerStat && (
+              <TouchableOpacity
+                style={[styles.statCard, styles.clickableStat]}
+                activeOpacity={0.75}
+                onPress={() => router.push("/admin-customers")}
+              >
+                <View style={styles.statHeader}>
+                  <Text style={styles.statLabel}>Total Customers</Text>
+                  <Ionicons
+                    name="chevron-forward-circle"
+                    size={22}
+                    color={Colors.primary}
+                  />
+                </View>
+
+                <Text style={styles.statValue}>
+                  {customersCount !== null
+                    ? customersCount.toLocaleString("en-ZA")
+                    : "--"}
+                </Text>
+
+                <Text style={styles.statHint}>Tap to view customers</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </>
       )}
@@ -194,6 +299,7 @@ export default function AdminDashboardScreen() {
         <TouchableOpacity
           key={section.title}
           style={styles.sectionCard}
+          activeOpacity={0.75}
           onPress={() =>
             router.push(section.route as Parameters<typeof router.push>[0])
           }
@@ -287,6 +393,15 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     minHeight: 95,
   },
+  clickableStat: {
+    borderColor: Colors.primary,
+    borderWidth: 1.5,
+  },
+  statHeader: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "space-between",
+  },
   statLabel: {
     fontSize: 12,
     fontWeight: "700",
@@ -297,6 +412,11 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     color: Colors.primary,
     marginTop: 10,
+  },
+  statHint: {
+    fontSize: 10,
+    color: Colors.textSecondary,
+    marginTop: 5,
   },
   sectionCard: {
     flexDirection: "row",
