@@ -1,9 +1,5 @@
 
-import React, {
-  createContext,
-  useContext,
-  useState,
-} from "react";
+import React, { createContext, useContext, useState } from "react";
 
 export type FoodItem = {
   id: string;
@@ -30,30 +26,19 @@ type CartContextType = {
   subtotal: number;
 };
 
-const CartContext = createContext<CartContextType | undefined>(
-  undefined
-);
+const CartContext = createContext<CartContextType | undefined>(undefined);
 
-export function CartProvider({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export function CartProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<CartItem[]>([]);
 
   function addItem(item: FoodItem) {
     setItems((current) => {
-      const existing = current.find(
-        (cartItem) => cartItem.id === item.id
-      );
+      const existing = current.find((cartItem) => cartItem.id === item.id);
 
       if (existing) {
         return current.map((cartItem) =>
           cartItem.id === item.id
-            ? {
-                ...cartItem,
-                quantity: cartItem.quantity + 1,
-              }
+            ? { ...cartItem, quantity: cartItem.quantity + 1 }
             : cartItem
         );
       }
@@ -66,32 +51,24 @@ export function CartProvider({
     setItems((current) =>
       current
         .map((item) =>
-          item.id === id
-            ? { ...item, quantity: item.quantity - 1 }
-            : item
+          item.id === id ? { ...item, quantity: item.quantity - 1 } : item
         )
         .filter((item) => item.quantity > 0)
     );
   }
 
   function removeItem(id: string) {
-    setItems((current) =>
-      current.filter((item) => item.id !== id)
-    );
+    setItems((current) => current.filter((item) => item.id !== id));
   }
 
   function clearCart() {
     setItems([]);
   }
 
-  const totalItems = items.reduce(
-    (total, item) => total + item.quantity,
-    0
-  );
+  const totalItems = items.reduce((total, item) => total + item.quantity, 0);
 
   const subtotal = items.reduce(
-    (total, item) =>
-      total + Number(item.price) * item.quantity,
+    (total, item) => total + Number(item.price) * item.quantity,
     0
   );
 
@@ -116,9 +93,7 @@ export function useCart() {
   const context = useContext(CartContext);
 
   if (!context) {
-    throw new Error(
-      "useCart must be used inside CartProvider"
-    );
+    throw new Error("useCart must be used inside CartProvider");
   }
 
   return context;

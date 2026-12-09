@@ -1,6 +1,7 @@
+
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
@@ -28,6 +29,7 @@ type CreatedOrder = {
 export default function CheckoutScreen() {
   const { user, token, loading: authLoading } = useAuth();
   const { items, subtotal, clearCart } = useCart();
+
   const [address, setAddress] = useState(user?.address || "");
   const [note, setNote] = useState("");
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
@@ -35,23 +37,31 @@ export default function CheckoutScreen() {
 
   useEffect(() => {
     if (authLoading) return;
+
     if (!token || !user) {
       router.replace("/login");
     }
   }, [authLoading, token, user?.id]);
 
   useEffect(() => {
-    if (user?.address && !address) setAddress(user.address);
+    if (user?.address && !address) {
+      setAddress(user.address);
+    }
   }, [user?.address]);
 
   async function placeOrder() {
+    if (placingOrder) return;
+
     if (!token || !user) {
       router.replace("/login");
       return;
     }
 
     if (items.length === 0) {
-      Alert.alert("Your cart is empty", "Add items to your cart before checking out.");
+      Alert.alert(
+        "Your cart is empty",
+        "Add items to your cart before checking out."
+      );
       router.replace("/home");
       return;
     }
@@ -62,6 +72,7 @@ export default function CheckoutScreen() {
     }
 
     setPlacingOrder(true);
+
     try {
       const response = await apiRequest<{
         success: boolean;
@@ -69,7 +80,10 @@ export default function CheckoutScreen() {
         data: CreatedOrder;
       }>("/orders", {
         method: "POST",
-        headers: { Authorization: `Bearer ${token}` },
+        headers: {
+          Authorization: `Bearer ${token}`,
+          "Content-Type": "application/json",
+        },
         body: JSON.stringify({
           items: items.map((item) => ({
             foodItemId: item.id,
@@ -81,7 +95,12 @@ export default function CheckoutScreen() {
         }),
       });
 
-      await clearCart();
+      if (!response.success || !response.data?.order_number) {
+        throw new Error(response.message || "The order was not confirmed.");
+      }
+
+      clearCart();
+
       Alert.alert(
         "Order placed!",
         `Your order #${response.data.order_number} has been placed. You can follow its status in My Orders.`,
@@ -116,7 +135,10 @@ export default function CheckoutScreen() {
       <View style={styles.loading}>
         <Ionicons name="cart-outline" size={50} color={Colors.primary} />
         <Text style={styles.emptyTitle}>Your cart is empty</Text>
-        <TouchableOpacity style={styles.primaryButton} onPress={() => router.replace("/home")}>
+        <TouchableOpacity
+          style={styles.primaryButton}
+          onPress={() => router.replace("/home")}
+        >
           <Text style={styles.primaryButtonText}>Explore menu</Text>
         </TouchableOpacity>
       </View>
@@ -147,8 +169,11 @@ export default function CheckoutScreen() {
           <Text style={styles.editLink}>Edit profile</Text>
         </TouchableOpacity>
       </View>
+
       <View style={styles.card}>
-        <Text style={styles.fieldLabel}>Deliver to {user.first_name} {user.last_name}</Text>
+        <Text style={styles.fieldLabel}>
+          Deliver to {user.first_name} {user.last_name}
+        </Text>
         <TextInput
           value={address}
           onChangeText={setAddress}
@@ -164,6 +189,7 @@ export default function CheckoutScreen() {
         <Ionicons name="wallet-outline" size={20} color={Colors.primary} />
         <Text style={styles.sectionTitle}>Payment method</Text>
       </View>
+
       <View style={styles.card}>
         <PaymentOption
           title="Cash on delivery"
@@ -181,7 +207,7 @@ export default function CheckoutScreen() {
           onPress={() => setPaymentMethod("eft")}
         />
         <Text style={styles.paymentNotice}>
-          Online Paystack checkout will be connected in the payment integration step.
+          Paystack online payments will be added after cash orders are verified.
         </Text>
       </View>
 
@@ -189,6 +215,7 @@ export default function CheckoutScreen() {
         <Ionicons name="receipt-outline" size={20} color={Colors.primary} />
         <Text style={styles.sectionTitle}>Order summary</Text>
       </View>
+
       <View style={styles.card}>
         {items.map((item) => (
           <View style={styles.itemRow} key={item.id}>
@@ -201,6 +228,7 @@ export default function CheckoutScreen() {
             </Text>
           </View>
         ))}
+
         <View style={styles.summaryDivider} />
         <SummaryRow label="Subtotal" value={`R${subtotal.toFixed(2)}`} />
         <SummaryRow label="Delivery fee" value="R0.00" />
@@ -229,12 +257,17 @@ export default function CheckoutScreen() {
           <ActivityIndicator color={Colors.white} />
         ) : (
           <>
-            <Text style={styles.placeButtonText}>Place order · R{subtotal.toFixed(2)}</Text>
+            <Text style={styles.placeButtonText}>
+              Place order · R{subtotal.toFixed(2)}
+            </Text>
             <Ionicons name="arrow-forward" size={20} color={Colors.white} />
           </>
         )}
       </TouchableOpacity>
-      <Text style={styles.secureNote}>Your order is saved securely to your account.</Text>
+
+      <Text style={styles.secureNote}>
+        Your order is saved securely to your account.
+      </Text>
     </ScrollView>
   );
 }
@@ -270,7 +303,15 @@ function PaymentOption({
   );
 }
 
-function SummaryRow({ label, value, total }: { label: string; value: string; total?: boolean }) {
+function SummaryRow({
+  label,
+  value,
+  total,
+}: {
+  label: string;
+  value: string;
+  total?: boolean;
+}) {
   return (
     <View style={styles.summaryRow}>
       <Text style={total ? styles.totalLabel : styles.summaryLabel}>{label}</Text>
@@ -282,28 +323,52 @@ function SummaryRow({ label, value, total }: { label: string; value: string; tot
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: Colors.background },
   content: { paddingHorizontal: 20, paddingTop: 54, paddingBottom: 35 },
-  loading: { flex: 1, alignItems: "center", justifyContent: "center", backgroundColor: Colors.background, gap: 14 },
+  loading: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: Colors.background,
+    gap: 14,
+  },
   loadingText: { color: Colors.textSecondary, fontSize: 14 },
   emptyTitle: { color: Colors.text, fontSize: 19, fontWeight: "900", marginBottom: 8 },
   header: { flexDirection: "row", alignItems: "center", gap: 14, marginBottom: 28 },
-  backButton: { width: 44, height: 44, borderRadius: 14, backgroundColor: Colors.surface, alignItems: "center", justifyContent: "center" },
+  backButton: {
+    width: 44, height: 44, borderRadius: 14, backgroundColor: Colors.surface,
+    alignItems: "center", justifyContent: "center",
+  },
   title: { color: Colors.text, fontSize: 26, fontWeight: "900" },
   subtitle: { color: Colors.textSecondary, fontSize: 13, marginTop: 3 },
-  sectionHeading: { flexDirection: "row", alignItems: "center", gap: 8, marginBottom: 12, marginTop: 4 },
+  sectionHeading: {
+    flexDirection: "row", alignItems: "center", gap: 8,
+    marginBottom: 12, marginTop: 4,
+  },
   sectionTitle: { color: Colors.text, fontSize: 17, fontWeight: "900", flex: 1 },
   editLink: { color: Colors.primary, fontSize: 12, fontWeight: "800" },
-  card: { backgroundColor: Colors.surface, borderRadius: 18, borderWidth: 1, borderColor: Colors.border, padding: 16, marginBottom: 23 },
+  card: {
+    backgroundColor: Colors.surface, borderRadius: 18,
+    borderWidth: 1, borderColor: Colors.border, padding: 16, marginBottom: 23,
+  },
   fieldLabel: { color: Colors.text, fontSize: 13, fontWeight: "800", marginBottom: 10 },
-  addressInput: { minHeight: 76, borderWidth: 1, borderColor: Colors.border, borderRadius: 12, backgroundColor: Colors.white, padding: 12, color: Colors.text, fontSize: 14 },
+  addressInput: {
+    minHeight: 76, borderWidth: 1, borderColor: Colors.border, borderRadius: 12,
+    backgroundColor: Colors.white, padding: 12, color: Colors.text, fontSize: 14,
+  },
   paymentOption: { flexDirection: "row", alignItems: "center", gap: 12, paddingVertical: 8 },
-  paymentIcon: { width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFE5E5", alignItems: "center", justifyContent: "center" },
+  paymentIcon: {
+    width: 42, height: 42, borderRadius: 13, backgroundColor: "#FFE5E5",
+    alignItems: "center", justifyContent: "center",
+  },
   paymentDetails: { flex: 1 },
   paymentTitle: { color: Colors.text, fontSize: 14, fontWeight: "800" },
   paymentDescription: { color: Colors.textSecondary, fontSize: 11, marginTop: 4 },
   optionDivider: { height: 1, backgroundColor: Colors.border, marginVertical: 12 },
   paymentNotice: { color: Colors.textSecondary, fontSize: 11, lineHeight: 17, marginTop: 13 },
   itemRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
-  itemQuantity: { width: 28, height: 28, borderRadius: 9, backgroundColor: "#FFE5E5", alignItems: "center", justifyContent: "center" },
+  itemQuantity: {
+    width: 28, height: 28, borderRadius: 9, backgroundColor: "#FFE5E5",
+    alignItems: "center", justifyContent: "center",
+  },
   quantityText: { color: Colors.primary, fontSize: 11, fontWeight: "900" },
   itemName: { color: Colors.text, fontSize: 13, fontWeight: "700", flex: 1 },
   itemTotal: { color: Colors.text, fontSize: 13, fontWeight: "800" },
@@ -314,8 +379,14 @@ const styles = StyleSheet.create({
   totalLabel: { color: Colors.text, fontSize: 16, fontWeight: "900" },
   totalValue: { color: Colors.primary, fontSize: 18, fontWeight: "900" },
   noteLabel: { color: Colors.text, fontSize: 13, fontWeight: "800", marginBottom: 8 },
-  noteInput: { minHeight: 80, borderWidth: 1, borderColor: Colors.border, borderRadius: 14, backgroundColor: Colors.surface, padding: 12, color: Colors.text, marginBottom: 20 },
-  placeButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 10, backgroundColor: Colors.primary, borderRadius: 15, padding: 17 },
+  noteInput: {
+    minHeight: 80, borderWidth: 1, borderColor: Colors.border, borderRadius: 14,
+    backgroundColor: Colors.surface, padding: 12, color: Colors.text, marginBottom: 20,
+  },
+  placeButton: {
+    flexDirection: "row", alignItems: "center", justifyContent: "center",
+    gap: 10, backgroundColor: Colors.primary, borderRadius: 15, padding: 17,
+  },
   disabledButton: { opacity: 0.7 },
   placeButtonText: { color: Colors.white, fontSize: 15, fontWeight: "900" },
   primaryButton: { backgroundColor: Colors.primary, borderRadius: 14, paddingHorizontal: 20, paddingVertical: 13 },
