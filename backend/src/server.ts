@@ -1,12 +1,12 @@
-
-import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
+import express from "express";
 import { testDatabaseConnection } from "./config/db";
-import menuRoutes from "./routes/menuRoutes";
-import authRoutes from "./routes/authRoutes";
-import orderRoutes from "./routes/orderRoutes";
+import adminCustomerRoutes from "./routes/adminCustomerRoutes";
 import adminRoutes from "./routes/adminRoutes";
+import authRoutes from "./routes/authRoutes";
+import menuRoutes from "./routes/menuRoutes";
+import orderRoutes from "./routes/orderRoutes";
 
 dotenv.config();
 
@@ -35,6 +35,7 @@ app.get("/api/health", (_req, res) => {
 app.use("/api/menu", menuRoutes);
 app.use("/api/auth", authRoutes);
 app.use("/api/orders", orderRoutes);
+app.use("/api/admin/customers", adminCustomerRoutes);
 app.use("/api/admin", adminRoutes);
 
 async function startServer(): Promise<void> {
