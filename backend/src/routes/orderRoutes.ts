@@ -1,23 +1,26 @@
 
-import { Router, Response } from "express";
+import { Response, Router } from "express";
 import { z } from "zod";
 import sql from "../config/db";
 import {
-  authenticateToken,
   AuthenticatedRequest,
+  authenticateToken,
 } from "../middleware/authMiddleware";
 
 const router = Router();
 
 const createOrderSchema = z.object({
-  items: z.array(
-    z.object({
-      foodItemId: z.string().uuid(),
-      quantity: z.number().int().min(1).max(50),
-      customization: z.string().trim().max(500).optional(),
-    })
-  ).min(1).max(50),
-  paymentMethod: z.enum(["yoco", "cash", "eft"]),
+  items: z
+    .array(
+      z.object({
+        foodItemId: z.string().uuid(),
+        quantity: z.number().int().min(1).max(50),
+        customization: z.string().trim().max(500).optional(),
+      })
+    )
+    .min(1)
+    .max(50),
+  paymentMethod: z.enum(["cash", "eft"]),
   deliveryAddress: z.string().trim().min(5).max(500),
   customerNote: z.string().trim().max(1000).optional(),
 });
@@ -127,8 +130,7 @@ router.post(
         FROM food_items
         JOIN jsonb_array_elements(${requestedItems}::jsonb)
           AS requested(item)
-          ON food_items.id =
-            (requested.item->>'foodItemId')::uuid
+          ON food_items.id = (requested.item->>'foodItemId')::uuid
         WHERE food_items.is_available = true
       `;
 
@@ -140,8 +142,7 @@ router.post(
       }
 
       const subtotal = menuItems.reduce(
-        (sum, item) =>
-          sum + Number(item.price) * Number(item.quantity),
+        (sum, item) => sum + Number(item.price) * Number(item.quantity),
         0
       );
 
@@ -185,7 +186,13 @@ router.post(
             ${deliveryAddress},
             ${customerNote || null}
           )
-          RETURNING id, order_number, status, payment_status, total, created_at
+          RETURNING
+            id,
+            order_number,
+            status,
+            payment_status,
+            total,
+            created_at
         ),
         inserted_items AS (
           INSERT INTO order_items (
@@ -234,6 +241,13 @@ router.post(
         FROM new_order
       `;
 
+      if (!createdOrders.length) {
+        return res.status(500).json({
+          success: false,
+          message: "Order was not created",
+        });
+      }
+
       return res.status(201).json({
         success: true,
         message: "Order placed successfully",
@@ -248,72 +262,21 @@ router.post(
     } catch (error) {
       console.error("Create order error:", error);
 
+      const databaseError = error as {
+        code?: string;
+        message?: string;
+      };
+
       return res.status(500).json({
         success: false,
         message: "Unable to place order",
+        ...(process.env.NODE_ENV !== "production" && {
+          error: databaseError.message,
+          code: databaseError.code,
+        }),
       });
     }
   }
 );
 
-router.get(
-  "/my-orders",
-  authenticateToken,
-  async (req: AuthenticatedRequest, res: Response) => {
-    try {
-      if (!req.user) {
-        return res.status(401).json({
-          success: false,
-          message: "Authentication required",
-        });
-      }
-
-      const orders = await sql`
-        SELECT
-          orders.id,
-          orders.order_number,
-          orders.status,
-          orders.payment_status,
-          orders.payment_method,
-          orders.subtotal,
-          orders.delivery_fee,
-          orders.total,
-          orders.delivery_address,
-          orders.customer_note,
-          orders.created_at,
-          orders.updated_at,
-          COALESCE(
-            json_agg(
-              json_build_object(
-                'item_name', order_items.item_name,
-                'unit_price', order_items.unit_price,
-                'quantity', order_items.quantity,
-                'customization', order_items.customization,
-                'line_total', order_items.line_total
-              )
-            ) FILTER (WHERE order_items.id IS NOT NULL),
-            '[]'::json
-          ) AS items
-        FROM orders
-        LEFT JOIN order_items
-          ON order_items.order_id = orders.id
-        WHERE orders.user_id = ${req.user.userId}
-        GROUP BY orders.id
-        ORDER BY orders.created_at DESC
-      `;
-
-      return res.status(200).json({
-        success: true,
-        data: orders,
-      });
-    } catch (error) {
-      console.error("Fetch customer orders error:", error);
-
-      return res.status(500).json({
-        success: false,
-        message: "Unable to retrieve orders",
-      });
-    }
-  }
-);
 export default router;
