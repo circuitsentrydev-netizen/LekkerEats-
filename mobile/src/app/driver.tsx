@@ -2,7 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import { router } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
     ActivityIndicator,
     Alert,
@@ -40,12 +40,22 @@ type StatusResponse = {
   message?: string;
 };
 
+type LocationResponse = {
+  success?: boolean;
+  message?: string;
+};
+
 export default function DriverDashboardScreen() {
   const { user, token, loading: authLoading } = useAuth();
 
   const [assignments, setAssignments] = useState<Assignment[]>([]);
   const [loading, setLoading] = useState(true);
   const [active, setActive] = useState<string | null>(null);
+  const [trackingOrderId, setTrackingOrderId] = useState<string | null>(null);
+
+  const locationSubscription = useRef<Location.LocationSubscription | null>(
+    null
+  );
 
   const loadAssignments = useCallback(async () => {
     if (!token) {
@@ -95,61 +105,51 @@ export default function DriverDashboardScreen() {
     void loadAssignments();
   }, [authLoading, user, token, loadAssignments]);
 
-  async function updateDeliveryStatus(
+  useEffect(() => {
+    return () => {
+      locationSubscription.current?.remove();
+      locationSubscription.current = null;
+    };
+  }, []);
+
+  async function sendLocation(
     orderId: string,
-    status: "out_for_delivery" | "delivered"
+    coords: Location.LocationObjectCoords
   ): Promise<void> {
     if (!token) return;
 
-    await apiRequest<StatusResponse>(
-      `/driver/assignments/${encodeURIComponent(orderId)}/status`,
+    const heading =
+      typeof coords.heading === "number" &&
+      coords.heading >= 0 &&
+      coords.heading <= 360
+        ? coords.heading
+        : null;
+
+    const speed =
+      typeof coords.speed === "number" && coords.speed >= 0
+        ? coords.speed
+        : null;
+
+    await apiRequest<LocationResponse>(
+      `/driver/assignments/${encodeURIComponent(orderId)}/location`,
       {
         method: "PATCH",
         headers: {
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify({
-          status,
-          note:
-            status === "delivered"
-              ? "Delivery completed by driver."
-              : "Driver started delivery.",
+          latitude: coords.latitude,
+          longitude: coords.longitude,
+          heading,
+          speed,
         }),
       }
     );
   }
 
-  async function sendStatus(
-    orderId: string,
-    status: "out_for_delivery" | "delivered"
+  async function startLocationUpdates(
+    orderId: string
   ): Promise<void> {
-    if (!token) return;
-
-    setActive(orderId);
-
-    try {
-      await updateDeliveryStatus(orderId, status);
-      await loadAssignments();
-
-      Alert.alert(
-        "Delivery status",
-        status === "delivered"
-          ? "Delivery marked as delivered."
-          : "Delivery started."
-      );
-    } catch (error) {
-      Alert.alert(
-        "Status update",
-        error instanceof Error
-          ? error.message
-          : "Unable to update delivery."
-      );
-    } finally {
-      setActive(null);
-    }
-  }
-
-  async function startLocationUpdates(orderId: string): Promise<void> {
     if (!token) return;
 
     setActive(orderId);
@@ -166,40 +166,114 @@ export default function DriverDashboardScreen() {
         return;
       }
 
-      const location = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const currentLocation =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.High,
+        });
 
-      await apiRequest(
-        `/driver/assignments/${encodeURIComponent(orderId)}/location`,
+      // The backend only accepts GPS updates after the delivery
+      // status has changed to out_for_delivery.
+      await apiRequest<StatusResponse>(
+        `/driver/assignments/${encodeURIComponent(orderId)}/status`,
         {
           method: "PATCH",
           headers: {
             Authorization: `Bearer ${token}`,
           },
           body: JSON.stringify({
-            latitude: location.coords.latitude,
-            longitude: location.coords.longitude,
-            heading: location.coords.heading ?? 0,
-            speed: location.coords.speed ?? 0,
+            status: "out_for_delivery",
+            note: "Driver started delivery.",
           }),
         }
       );
 
-      await updateDeliveryStatus(orderId, "out_for_delivery");
+      // Send the initial location after starting the delivery.
+      await sendLocation(orderId, currentLocation.coords);
+
+      // Remove any previous subscription before starting another.
+      locationSubscription.current?.remove();
+      locationSubscription.current = null;
+
+      // Continue sending updated GPS coordinates while the
+      // delivery is active and the app remains in the foreground.
+      locationSubscription.current =
+        await Location.watchPositionAsync(
+          {
+            accuracy: Location.Accuracy.High,
+            timeInterval: 5000,
+            distanceInterval: 10,
+          },
+          async (location) => {
+            try {
+              await sendLocation(orderId, location.coords);
+            } catch (error) {
+              console.error("Live GPS update failed:", error);
+            }
+          }
+        );
+
+      setTrackingOrderId(orderId);
 
       await loadAssignments();
 
       Alert.alert(
-        "Delivery started",
-        "Your current GPS location was sent successfully. The delivery status is now out for delivery."
+        "Live GPS started",
+        "Delivery started. Your location will update approximately every 5 seconds while the app remains open."
       );
     } catch (error) {
       Alert.alert(
-        "Location update",
+        "GPS update",
         error instanceof Error
           ? error.message
-          : "Unable to send location."
+          : "Unable to start live GPS tracking."
+      );
+    } finally {
+      setActive(null);
+    }
+  }
+
+  async function stopLocationUpdates(): Promise<void> {
+    locationSubscription.current?.remove();
+    locationSubscription.current = null;
+    setTrackingOrderId(null);
+  }
+
+  async function markDelivered(orderId: string): Promise<void> {
+    if (!token) return;
+
+    setActive(orderId);
+
+    try {
+      await apiRequest<StatusResponse>(
+        `/driver/assignments/${encodeURIComponent(orderId)}/status`,
+        {
+          method: "PATCH",
+          headers: {
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({
+            status: "delivered",
+            note: "Delivery completed by driver.",
+          }),
+        }
+      );
+
+      if (trackingOrderId === orderId) {
+        await stopLocationUpdates();
+      }
+
+      await loadAssignments();
+
+      Alert.alert(
+        "Delivery completed",
+        "The order has been marked as delivered."
+      );
+    } catch (error) {
+      Alert.alert(
+        "Delivery status",
+        error instanceof Error
+          ? error.message
+          : "Unable to mark delivery as completed."
       );
     } finally {
       setActive(null);
@@ -295,7 +369,7 @@ export default function DriverDashboardScreen() {
             {assignment.delivery_status !== "delivered" ? (
               <View style={styles.actions}>
                 {assignment.delivery_status !==
-                  "out_for_delivery" ? (
+                "out_for_delivery" ? (
                   <TouchableOpacity
                     disabled={active === assignment.order_id}
                     style={[
@@ -320,10 +394,7 @@ export default function DriverDashboardScreen() {
                         styles.disabledButton,
                     ]}
                     onPress={() =>
-                      void sendStatus(
-                        assignment.order_id,
-                        "delivered"
-                      )
+                      void markDelivered(assignment.order_id)
                     }
                   >
                     <Text style={styles.buttonText}>
@@ -337,6 +408,15 @@ export default function DriverDashboardScreen() {
                 Delivery completed
               </Text>
             )}
+
+            {trackingOrderId === assignment.order_id ? (
+              <View style={styles.liveIndicator}>
+                <View style={styles.liveDot} />
+                <Text style={styles.liveText}>
+                  Live GPS tracking active
+                </Text>
+              </View>
+            ) : null}
 
             {active === assignment.order_id ? (
               <ActivityIndicator
@@ -462,5 +542,22 @@ const styles = StyleSheet.create({
     fontWeight: "900",
     fontSize: 12,
     marginTop: 14,
+  },
+  liveIndicator: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 7,
+    marginTop: 12,
+  },
+  liveDot: {
+    width: 8,
+    height: 8,
+    borderRadius: 4,
+    backgroundColor: "#16A34A",
+  },
+  liveText: {
+    color: "#16A34A",
+    fontSize: 11,
+    fontWeight: "800",
   },
 });
