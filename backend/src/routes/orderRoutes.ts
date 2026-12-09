@@ -164,7 +164,6 @@ router.post(
         WITH new_order AS (
           INSERT INTO orders (
             user_id,
-            order_number,
             status,
             payment_status,
             payment_method,
@@ -176,7 +175,6 @@ router.post(
           )
           VALUES (
             ${req.user.userId},
-            nextval('public.orders_order_number_seq'),
             'pending',
             'pending',
             ${paymentMethod},
