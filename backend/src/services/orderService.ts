@@ -59,8 +59,12 @@ export async function createCustomerOrder(
       food_items.name,
       food_items.price,
       food_items.is_available,
+      food_items.extra_options,
+      food_items.removable_ingredients,
       (requested.item->>'quantity')::integer AS quantity,
-      requested.item->>'customization' AS customization
+      requested.item->>'customization' AS customization,
+      requested.item->'selectedExtras' AS selected_extras,
+      requested.item->'removedIngredients' AS removed_ingredients
     FROM food_items
     JOIN jsonb_array_elements(${requestedItems}::jsonb)
       AS requested(item)
@@ -72,21 +76,57 @@ export async function createCustomerOrder(
     throw new Error("One or more menu items are unavailable or invalid");
   }
 
-  const subtotal = menuItems.reduce(
-    (sum, item) => sum + Number(item.price) * Number(item.quantity),
+  const normalizedItems = menuItems.map((item) => {
+    const availableExtras = Array.isArray(item.extra_options)
+      ? item.extra_options
+      : typeof item.extra_options === "string"
+        ? JSON.parse(item.extra_options || "[]")
+        : [];
+    const requestedExtraIds = Array.isArray(item.selected_extras)
+      ? item.selected_extras
+      : typeof item.selected_extras === "string"
+        ? JSON.parse(item.selected_extras || "[]")
+        : [];
+    const selectedExtras = availableExtras.filter((extra: { id: string }) => requestedExtraIds.includes(extra.id));
+    if (selectedExtras.length !== requestedExtraIds.length) {
+      throw new Error("One or more selected extras are invalid for this menu item");
+    }
+    const availableIngredients = Array.isArray(item.removable_ingredients)
+      ? item.removable_ingredients
+      : typeof item.removable_ingredients === "string"
+        ? item.removable_ingredients.split(",").map((value: string) => value.trim()).filter(Boolean)
+        : [];
+    const requestedRemoved = Array.isArray(item.removed_ingredients)
+      ? item.removed_ingredients
+      : typeof item.removed_ingredients === "string"
+        ? JSON.parse(item.removed_ingredients || "[]")
+        : [];
+    const removedIngredients = availableIngredients.filter((ingredient: string) => requestedRemoved.includes(ingredient));
+    if (removedIngredients.length !== requestedRemoved.length) {
+      throw new Error("One or more ingredient removal choices are invalid for this menu item");
+    }
+    const extrasTotal = selectedExtras.reduce((sum: number, extra: { price: number | string }) => sum + Number(extra.price), 0);
+    const unitPrice = Number(item.price) + extrasTotal;
+    return { ...item, selectedExtras, removedIngredients, unitPrice };
+  });
+
+  const subtotal = normalizedItems.reduce(
+    (sum, item) => sum + item.unitPrice * Number(item.quantity),
     0
   );
 
   const deliveryFee = 0;
   const total = subtotal + deliveryFee;
 
-  const orderItems: OrderItemRecord[] = menuItems.map((item) => ({
+  const orderItems: OrderItemRecord[] = normalizedItems.map((item) => ({
     food_item_id: item.id,
     item_name: item.name,
-    unit_price: Number(item.price),
+    unit_price: item.unitPrice,
     quantity: Number(item.quantity),
     customization: item.customization || null,
-    line_total: Number(item.price) * Number(item.quantity),
+    selected_extras: item.selectedExtras.map((extra: { id: string; name: string; price: number | string }) => ({ id: extra.id, name: extra.name, price: Number(extra.price) })),
+    removed_ingredients: item.removedIngredients,
+    line_total: item.unitPrice * Number(item.quantity),
   }));
 
   const orderItemsJson = JSON.stringify(orderItems);
@@ -131,7 +171,9 @@ export async function createCustomerOrder(
         unit_price,
         quantity,
         customization,
-        line_total
+        line_total,
+        selected_extras,
+        removed_ingredients
       )
       SELECT
         new_order.id,
@@ -140,7 +182,9 @@ export async function createCustomerOrder(
         (item->>'unit_price')::numeric,
         (item->>'quantity')::integer,
         item->>'customization',
-        (item->>'line_total')::numeric
+        (item->>'line_total')::numeric,
+        (item->'selected_extras')::jsonb,
+        ARRAY(SELECT jsonb_array_elements_text(item->'removed_ingredients'))
       FROM new_order
       CROSS JOIN jsonb_array_elements(${orderItemsJson}::jsonb) AS item
       RETURNING order_id
