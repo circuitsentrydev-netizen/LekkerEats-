@@ -130,6 +130,17 @@ export function AuthProvider({
   }
 
   async function logout(): Promise<void> {
+    if (token) {
+      try {
+        await apiRequest("/auth/push-token", {
+          method: "DELETE",
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch (error) {
+        console.warn("Could not unregister push notifications during logout:", error);
+      }
+    }
+
     await SecureStore.deleteItemAsync("lekker_token");
     await SecureStore.deleteItemAsync("lekker_user");
 
