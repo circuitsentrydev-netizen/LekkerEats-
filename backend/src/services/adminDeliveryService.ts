@@ -1,5 +1,6 @@
 
 import sql from "../config/db";
+import { sendOrderPushNotification } from "./pushNotificationService";
 import { AssignDriverInput } from "../types/adminDelivery.types";
 
 export async function getAvailableDrivers() {
@@ -109,5 +110,13 @@ export async function assignDriverToOrder(
       ON orders.id = saved_assignment.order_id
   `;
 
-  return assigned[0] ?? null;
+  const assignment = assigned[0] ?? null;
+  if (assignment) {
+    await sendOrderPushNotification(
+      orderId,
+      "LekkerEats delivery assigned",
+      "A driver has been assigned to your order."
+    );
+  }
+  return assignment;
 }
