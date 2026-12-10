@@ -48,6 +48,7 @@ export async function getCustomerOrderTracking(
       driver.id AS driver_id,
       driver.first_name AS driver_first_name,
       driver.last_name AS driver_last_name,
+      CONCAT_WS(' ', driver.first_name, driver.last_name) AS driver_name,
       driver.phone AS driver_phone
 
     FROM orders o
