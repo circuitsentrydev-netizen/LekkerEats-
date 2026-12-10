@@ -16,7 +16,14 @@ import Colors from "../../constants/colors";
 import { useAuth } from "../../context/AuthContext";
 import { apiRequest } from "../../lib/api";
 
+type StatusHistoryEntry = {
+  status: string;
+  note?: string | null;
+  created_at?: string;
+};
+
 type TrackingData = {
+  status_history?: StatusHistoryEntry[];
   id?: string;
   order_id?: string;
   order_number?: string | number;
@@ -213,6 +220,26 @@ export default function OrderTrackingScreen() {
         )}
       </View>
 
+      {Array.isArray(tracking.status_history) && tracking.status_history.length > 0 ? (
+        <View style={styles.historyCard}>
+          <Text style={styles.historyTitle}>Order updates</Text>
+          {tracking.status_history.map((entry, index) => (
+            <View style={styles.historyRow} key={`${entry.created_at || entry.status}-${index}`}>
+              <View style={styles.historyMarker}>
+                <Ionicons name="checkmark" size={13} color={Colors.white} />
+              </View>
+              <View style={styles.historyInfo}>
+                <Text style={styles.historyStatus}>{entry.status.replace(/_/g, " ").toUpperCase()}</Text>
+                {entry.note ? <Text style={styles.historyNote}>{entry.note}</Text> : null}
+                {entry.created_at ? (
+                  <Text style={styles.historyTime}>{new Date(entry.created_at).toLocaleString("en-ZA")}</Text>
+                ) : null}
+              </View>
+            </View>
+          ))}
+        </View>
+      ) : null}
+
       {tracking.delivery_address ? (
         <View style={styles.addressCard}>
           <Ionicons
@@ -340,6 +367,49 @@ const styles = StyleSheet.create({
     color: Colors.textSecondary,
     fontSize: 12,
     textAlign: "center",
+  },
+  historyCard: {
+    backgroundColor: Colors.surface,
+    borderRadius: 15,
+    padding: 15,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  historyTitle: {
+    color: Colors.text,
+    fontSize: 15,
+    fontWeight: "900",
+    marginBottom: 12,
+  },
+  historyRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 12,
+  },
+  historyMarker: {
+    width: 22,
+    height: 22,
+    borderRadius: 11,
+    backgroundColor: Colors.primary,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  historyInfo: { flex: 1 },
+  historyStatus: {
+    color: Colors.text,
+    fontSize: 12,
+    fontWeight: "800",
+  },
+  historyNote: {
+    color: Colors.textSecondary,
+    fontSize: 11,
+    marginTop: 3,
+  },
+  historyTime: {
+    color: Colors.textSecondary,
+    fontSize: 10,
+    marginTop: 3,
   },
   addressCard: {
     flexDirection: "row",
