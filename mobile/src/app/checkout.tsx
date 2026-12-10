@@ -40,7 +40,7 @@ export default function CheckoutScreen() {
 
   useEffect(() => {
     if (authLoading) return;
-    if (!token || !user) router.replace("/login");
+    if (!token || !user) router.replace({ pathname: "/login", params: { returnTo: "checkout" } });
   }, [authLoading, token, user?.id]);
 
   useEffect(() => {
@@ -51,7 +51,7 @@ export default function CheckoutScreen() {
     if (placingOrder) return;
 
     if (!token || !user) {
-      router.replace("/login");
+      router.replace({ pathname: "/login", params: { returnTo: "checkout" } });
       return;
     }
 
