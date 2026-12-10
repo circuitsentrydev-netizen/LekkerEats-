@@ -92,14 +92,12 @@ export default function LandingPage() {
             styles.primary,
             loading && styles.disabledButton,
           ]}
-          onPress={() =>
-            router.push(user ? "/home" : "/register")
-          }
+          onPress={() => router.push("/home")}
           disabled={loading}
           activeOpacity={0.85}
         >
           <Text style={styles.primaryText}>
-            {user ? "Continue to app" : "Get started"}
+            {user ? "Continue to app" : "Browse menu"}
           </Text>
 
           <Ionicons
