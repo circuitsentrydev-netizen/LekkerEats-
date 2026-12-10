@@ -144,15 +144,7 @@ export async function updateDriverLocation(
       delivery_status
   `;
 
-  const result = updated[0] ?? null;
-  if (result) {
-    await sendOrderPushNotification(
-      orderId,
-      "LekkerEats order delivered",
-      input.note || "Your order has been delivered."
-    );
-  }
-  return result;
+  return updated[0] ?? null;
 }
 
 export async function updateDriverDeliveryStatus(
@@ -268,5 +260,13 @@ export async function updateDriverDeliveryStatus(
     SELECT * FROM changed_order
   `;
 
-  return updated[0] ?? null;
+  const result = updated[0] ?? null;
+  if (result) {
+    await sendOrderPushNotification(
+      orderId,
+      "LekkerEats order delivered",
+      input.note || "Your order has been delivered."
+    );
+  }
+  return result;
 }
