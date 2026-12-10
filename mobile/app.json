@@ -1,4 +1,3 @@
-
 {
   "expo": {
     "name": "LekkerEats",
@@ -47,7 +46,8 @@
         {
           "locationWhenInUsePermission": "Allow LekkerEats drivers to share their location while using the app."
         }
-      ]
+      ],
+      "expo-notifications"
     ],
     "experiments": {
       "typedRoutes": true,
