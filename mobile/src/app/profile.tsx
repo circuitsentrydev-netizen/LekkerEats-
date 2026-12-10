@@ -573,6 +573,16 @@ export default function ProfileScreen() {
               </Text>
             ))}
 
+            <TouchableOpacity
+              style={styles.trackOrderButton}
+              activeOpacity={0.82}
+              onPress={() => router.push(`/order-tracking/${encodeURIComponent(order.id)}` as any)}
+            >
+              <Ionicons name="map-outline" size={18} color={Colors.white} />
+              <Text style={styles.trackOrderButtonText}>Track order progress</Text>
+              <Ionicons name="chevron-forward" size={17} color={Colors.white} />
+            </TouchableOpacity>
+
             <View style={styles.orderBottom}>
               <Text style={styles.paymentStatus}>
                 Payment:{" "}
@@ -959,6 +969,18 @@ const styles = StyleSheet.create({
     fontSize: 12,
     marginBottom: 5,
   },
+  trackOrderButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 8,
+    backgroundColor: Colors.primary,
+    borderRadius: 12,
+    paddingVertical: 11,
+    paddingHorizontal: 12,
+    marginTop: 10,
+  },
+  trackOrderButtonText: { color: Colors.white, fontSize: 12, fontWeight: "900", flex: 1 },
   orderBottom: {
     flexDirection: "row",
     justifyContent: "space-between",
