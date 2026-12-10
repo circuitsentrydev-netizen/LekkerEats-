@@ -2,11 +2,7 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import {
-    ActivityIndicator,
-    Alert,
-    ScrollView, StyleSheet, Text, TouchableOpacity, View,
-} from "react-native";
+import {ActivityIndicator,Alert,ScrollView, StyleSheet, Text, TouchableOpacity, View,} from "react-native";
 import Colors from "../constants/colors";
 import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
