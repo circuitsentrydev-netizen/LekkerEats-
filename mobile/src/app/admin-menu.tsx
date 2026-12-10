@@ -99,7 +99,8 @@ export default function AdminMenuScreen() {
       name.trim().length < 2 ||
       !Number.isFinite(numericPrice) ||
       numericPrice <= 0 ||
-      extraOptions.some((extra) => !extra.id || !extra.name || !Number.isFinite(extra.price) || extra.price < 0)
+      extraOptions.some((extra) => !extra.id || !extra.name || !Number.isFinite(extra.price) || extra.price < 0) ||
+      new Set(extraOptions.map((extra) => extra.id)).size !== extraOptions.length
     ) {
       Alert.alert("Check details", "Enter an item name and a valid price.");
       return;
