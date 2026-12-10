@@ -331,3 +331,26 @@ router.post(
     }
   }
 );
+
+
+router.delete(
+  "/push-token",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    if (!req.user?.userId) {
+      return res.status(401).json({ success: false, message: "Authentication required" });
+    }
+
+    try {
+      await sql`
+        UPDATE users
+        SET expo_push_token = NULL
+        WHERE id = ${req.user.userId}
+      `;
+      return res.status(200).json({ success: true, message: "Push token removed" });
+    } catch (error) {
+      console.error("Remove push token error:", error);
+      return res.status(500).json({ success: false, message: "Unable to remove push token" });
+    }
+  }
+);
