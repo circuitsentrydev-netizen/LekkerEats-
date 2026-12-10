@@ -88,21 +88,37 @@ export default function AdminMenuScreen() {
 
   async function addItem() {
     const numericPrice = Number(price);
-    const extraOptions = extraOptionsText.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
-      const [extraName, extraPriceText] = line.split("|");
-      const extraPrice = Number(extraPriceText);
-      return { id: extraName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: extraName.trim(), price: extraPrice };
+    const extraLines = extraOptionsText.split("\n").map((line) => line.trim()).filter(Boolean);
+    const extraOptions = extraLines.map((line) => {
+      const separator = line.lastIndexOf("|");
+      const extraName = separator >= 0 ? line.slice(0, separator).trim() : "";
+      const rawPrice = separator >= 0 ? line.slice(separator + 1).trim() : "";
+      const normalizedPrice = rawPrice.replace(/^R\s*/i, "").replace(/\s/g, "").replace(",", ".");
+      const extraPrice = normalizedPrice === "" ? Number.NaN : Number(normalizedPrice);
+      const id = extraName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+      return { id, name: extraName, price: extraPrice, sourceLine: line };
     });
     const removableIngredients = removableIngredientsText.split(",").map((value) => value.trim()).filter(Boolean);
 
-    if (
-      name.trim().length < 2 ||
-      !Number.isFinite(numericPrice) ||
-      numericPrice <= 0 ||
-      extraOptions.some((extra) => !extra.id || !extra.name || !Number.isFinite(extra.price) || extra.price < 0) ||
-      new Set(extraOptions.map((extra) => extra.id)).size !== extraOptions.length
-    ) {
-      Alert.alert("Check details", "Enter an item name and a valid price.");
+    const invalidExtra = extraOptions.find((extra) =>
+      !extra.id || !extra.name || !Number.isFinite(extra.price) || extra.price < 0
+    );
+    const duplicateExtra = new Set(extraOptions.map((extra) => extra.id)).size !== extraOptions.length;
+
+    if (name.trim().length < 2) {
+      Alert.alert("Check details", "Enter a menu item name (at least 2 characters).");
+      return;
+    }
+    if (!Number.isFinite(numericPrice) || numericPrice <= 0) {
+      Alert.alert("Check details", "Enter a valid menu item price, e.g. 45 or 45.50.");
+      return;
+    }
+    if (invalidExtra) {
+      Alert.alert("Check extra details", `Fix this extra: "${invalidExtra.sourceLine}". Use Name|Price, for example Extra cheese|15 or Extra cheese|R15.50. Price must be zero or more.`);
+      return;
+    }
+    if (duplicateExtra) {
+      Alert.alert("Check extra details", "Each extra must have a unique name. Rename any duplicate extras.");
       return;
     }
 
@@ -248,7 +264,7 @@ export default function AdminMenuScreen() {
 
         <TextInput
           style={[styles.input, styles.multiline]}
-          placeholder="Paid extras (one per line: Extra cheese|15)"
+          placeholder="Paid extras (one per line: Extra cheese|15 or Extra cheese|R15.50)"
           placeholderTextColor={Colors.textSecondary}
           value={extraOptionsText}
           onChangeText={setExtraOptionsText}
