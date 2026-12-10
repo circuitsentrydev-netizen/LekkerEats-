@@ -29,6 +29,10 @@ type FoodItem = {
   category_name?: string;
   is_available: boolean;
   is_popular: boolean;
+  category_id?: string | null;
+  image_url?: string | null;
+  extra_options?: { id: string; name: string; price: number | string }[];
+  removable_ingredients?: string[];
 };
 
 export default function AdminMenuScreen() {
@@ -41,6 +45,9 @@ export default function AdminMenuScreen() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [extraOptionsText, setExtraOptionsText] = useState("");
+  const [removableIngredientsText, setRemovableIngredientsText] = useState("");
+  const [editingId, setEditingId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
 
@@ -81,11 +88,18 @@ export default function AdminMenuScreen() {
 
   async function addItem() {
     const numericPrice = Number(price);
+    const extraOptions = extraOptionsText.split("\\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+      const [extraName, extraPriceText] = line.split("|");
+      const extraPrice = Number(extraPriceText);
+      return { id: extraName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: extraName.trim(), price: extraPrice };
+    });
+    const removableIngredients = removableIngredientsText.split(",").map((value) => value.trim()).filter(Boolean);
 
     if (
       name.trim().length < 2 ||
       !Number.isFinite(numericPrice) ||
-      numericPrice <= 0
+      numericPrice <= 0 ||
+      extraOptions.some((extra) => !extra.id || !extra.name || !Number.isFinite(extra.price) || extra.price < 0)
     ) {
       Alert.alert("Check details", "Enter an item name and a valid price.");
       return;
@@ -94,8 +108,8 @@ export default function AdminMenuScreen() {
     setSaving(true);
 
     try {
-      await apiRequest("/admin/food-items", {
-        method: "POST",
+      await apiRequest(editingId ? `/admin/food-items/${editingId}` : "/admin/food-items", {
+        method: editingId ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${token}` },
         body: JSON.stringify({
           categoryId,
@@ -105,6 +119,8 @@ export default function AdminMenuScreen() {
           imageUrl: imageUrl.trim(),
           isAvailable: true,
           isPopular: false,
+          extraOptions,
+          removableIngredients,
         }),
       });
 
@@ -112,10 +128,13 @@ export default function AdminMenuScreen() {
       setDescription("");
       setPrice("");
       setImageUrl("");
+      setExtraOptionsText("");
+      setRemovableIngredientsText("");
+      setEditingId(null);
 
       await loadMenu();
 
-      Alert.alert("Success", "Menu item added.");
+      Alert.alert("Success", editingId ? "Menu item updated." : "Menu item added.");
     } catch (error) {
       Alert.alert(
         "Unable to add item",
@@ -226,6 +245,23 @@ export default function AdminMenuScreen() {
           autoCapitalize="none"
         />
 
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="Paid extras (one per line: Extra cheese|15)"
+          placeholderTextColor={Colors.textSecondary}
+          value={extraOptionsText}
+          onChangeText={setExtraOptionsText}
+          multiline
+        />
+        <TextInput
+          style={[styles.input, styles.multiline]}
+          placeholder="Ingredients customers can remove (comma-separated)"
+          placeholderTextColor={Colors.textSecondary}
+          value={removableIngredientsText}
+          onChangeText={setRemovableIngredientsText}
+          multiline
+        />
+
         <TouchableOpacity
           style={styles.button}
           onPress={addItem}
@@ -234,7 +270,7 @@ export default function AdminMenuScreen() {
           {saving ? (
             <ActivityIndicator color={Colors.white} />
           ) : (
-            <Text style={styles.buttonText}>Add menu item</Text>
+            <Text style={styles.buttonText}>{editingId ? "Save menu item" : "Add menu item"}</Text>
           )}
         </TouchableOpacity>
 
@@ -271,6 +307,22 @@ export default function AdminMenuScreen() {
               </Text>
             </View>
 
+            <TouchableOpacity style={styles.toggle} onPress={() => {
+              setEditingId(item.id);
+              setName(item.name);
+              setDescription(item.description || "");
+              setPrice(String(item.price));
+              setImageUrl(item.image_url || "");
+              setCategoryId(item.category_id || null);
+              setExtraOptionsText((item.extra_options || []).map((extra) => `${extra.name}|${extra.price}`).join("\\n"));
+              setRemovableIngredientsText((item.removable_ingredients || []).join(", "));
+            }}><Text style={styles.toggleText}>Edit</Text></TouchableOpacity>
+            <TouchableOpacity style={styles.toggle} onPress={async () => {
+              try {
+                await apiRequest(`/admin/food-items/${item.id}`, { method: "PATCH", headers: { Authorization: `Bearer ${token}` }, body: JSON.stringify({ isPopular: !item.is_popular }) });
+                await loadMenu();
+              } catch (error) { Alert.alert("Update failed", error instanceof Error ? error.message : "Please try again."); }
+            }}><Text style={styles.toggleText}>{item.is_popular ? "Unpopular" : "Popular"}</Text></TouchableOpacity>
             <TouchableOpacity
               style={styles.toggle}
               onPress={() => toggleAvailability(item)}
