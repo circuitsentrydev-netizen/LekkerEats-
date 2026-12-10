@@ -31,6 +31,9 @@ type TrackingData = {
   order_status?: string;
   delivery_status?: string;
   delivery_address?: string;
+  payment_status?: string;
+  payment_method?: string;
+  total?: number | string;
   latitude?: number | null;
   longitude?: number | null;
   heading?: number | null;
@@ -190,6 +193,19 @@ export default function OrderTrackingScreen() {
         {tracking.vehicle_type ? (
           <Text style={styles.driver}>
             Vehicle: {tracking.vehicle_type}
+          </Text>
+        ) : null}
+
+        {tracking.payment_status ? (
+          <Text style={styles.driver}>
+            Payment: {tracking.payment_status.replace(/_/g, " ").toUpperCase()}
+            {tracking.payment_method ? ` · ${tracking.payment_method.toUpperCase()}` : ""}
+          </Text>
+        ) : null}
+
+        {tracking.total !== undefined ? (
+          <Text style={styles.driver}>
+            Order total: R{Number(tracking.total).toFixed(2)}
           </Text>
         ) : null}
       </View>
