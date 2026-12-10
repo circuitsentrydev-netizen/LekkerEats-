@@ -1,3 +1,4 @@
+
 import { router } from "expo-router";
 import {
   View,
@@ -5,6 +6,7 @@ import {
   StyleSheet,
   TouchableOpacity,
   ScrollView,
+  Image,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import Colors from "../constants/colors";
@@ -14,20 +16,23 @@ export default function LandingPage() {
   const { user, loading } = useAuth();
 
   return (
-    <ScrollView contentContainerStyle={styles.page}>
+    <ScrollView
+      showsVerticalScrollIndicator={false}
+      contentContainerStyle={styles.page}
+    >
       <View style={styles.nav}>
         <Text style={styles.logo}>
           Lekker
-          <Text style={{ color: Colors.secondary }}>
-            Eats
-          </Text>
+          <Text style={styles.logoAccent}>Eats</Text>
         </Text>
 
-        <Ionicons
-          name="fast-food-outline"
-          size={28}
-          color={Colors.primary}
-        />
+        <View style={styles.logoIcon}>
+          <Ionicons
+            name="fast-food-outline"
+            size={26}
+            color={Colors.primary}
+          />
+        </View>
       </View>
 
       <View style={styles.hero}>
@@ -40,7 +45,7 @@ export default function LandingPage() {
         <Text style={styles.title}>
           Good food.
           {"\n"}
-          <Text style={{ color: Colors.primary }}>
+          <Text style={styles.titleAccent}>
             Delivered lekker.
           </Text>
         </Text>
@@ -52,16 +57,18 @@ export default function LandingPage() {
         </Text>
 
         <View style={styles.foodArt}>
-          <Ionicons
-            name="restaurant"
-            size={92}
-            color={Colors.white}
+          <Image
+            source={require("../../assets/images/landing-food.png")}
+            style={styles.foodImage}
+            resizeMode="cover"
           />
+
+          <View style={styles.imageOverlay} />
 
           <View style={styles.artBadge}>
             <Ionicons
               name="heart"
-              size={20}
+              size={18}
               color={Colors.primary}
             />
 
@@ -69,14 +76,27 @@ export default function LandingPage() {
               Made fresh
             </Text>
           </View>
+
+          <View style={styles.foodLabel}>
+            <Text style={styles.foodLabelTitle}>
+              Freshly prepared
+            </Text>
+            <Text style={styles.foodLabelSubtitle}>
+              Delicious food, delivered to you.
+            </Text>
+          </View>
         </View>
 
         <TouchableOpacity
-          style={styles.primary}
+          style={[
+            styles.primary,
+            loading && styles.disabledButton,
+          ]}
           onPress={() =>
             router.push(user ? "/home" : "/register")
           }
           disabled={loading}
+          activeOpacity={0.85}
         >
           <Text style={styles.primaryText}>
             {user ? "Continue to app" : "Get started"}
@@ -93,6 +113,7 @@ export default function LandingPage() {
           <TouchableOpacity
             style={styles.secondary}
             onPress={() => router.push("/login")}
+            activeOpacity={0.7}
           >
             <Text style={styles.secondaryText}>
               I already have an account · Log in
@@ -102,33 +123,42 @@ export default function LandingPage() {
 
         <View style={styles.features}>
           <View style={styles.feature}>
-            <Ionicons
-              name="flame-outline"
-              size={22}
-              color={Colors.primary}
-            />
+            <View style={styles.featureIcon}>
+              <Ionicons
+                name="flame-outline"
+                size={22}
+                color={Colors.primary}
+              />
+            </View>
+
             <Text style={styles.featureText}>
               Fresh meals
             </Text>
           </View>
 
           <View style={styles.feature}>
-            <Ionicons
-              name="time-outline"
-              size={22}
-              color={Colors.primary}
-            />
+            <View style={styles.featureIcon}>
+              <Ionicons
+                name="time-outline"
+                size={22}
+                color={Colors.primary}
+              />
+            </View>
+
             <Text style={styles.featureText}>
               Easy ordering
             </Text>
           </View>
 
           <View style={styles.feature}>
-            <Ionicons
-              name="location-outline"
-              size={22}
-              color={Colors.primary}
-            />
+            <View style={styles.featureIcon}>
+              <Ionicons
+                name="location-outline"
+                size={22}
+                color={Colors.primary}
+              />
+            </View>
+
             <Text style={styles.featureText}>
               Local delivery
             </Text>
@@ -147,7 +177,8 @@ const styles = StyleSheet.create({
   page: {
     flexGrow: 1,
     backgroundColor: Colors.background,
-    padding: 22,
+    paddingHorizontal: 22,
+    paddingBottom: 12,
   },
   nav: {
     marginTop: 30,
@@ -156,17 +187,29 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   logo: {
-    fontSize: 25,
+    fontSize: 27,
     fontWeight: "900",
     color: Colors.primary,
+    letterSpacing: -0.8,
+  },
+  logoAccent: {
+    color: Colors.secondary,
+  },
+  logoIcon: {
+    width: 46,
+    height: 46,
+    borderRadius: 15,
+    backgroundColor: "#FFF0E2",
+    alignItems: "center",
+    justifyContent: "center",
   },
   hero: {
-    paddingTop: 38,
+    paddingTop: 34,
   },
   pill: {
     alignSelf: "flex-start",
     backgroundColor: "#FFF0E2",
-    paddingHorizontal: 12,
+    paddingHorizontal: 13,
     paddingVertical: 8,
     borderRadius: 30,
   },
@@ -174,14 +217,18 @@ const styles = StyleSheet.create({
     color: Colors.primary,
     fontSize: 11,
     fontWeight: "800",
-    letterSpacing: 1,
+    letterSpacing: 1.1,
   },
   title: {
-    fontSize: 39,
+    fontSize: 38,
     fontWeight: "900",
     color: Colors.text,
     marginTop: 20,
-    lineHeight: 47,
+    lineHeight: 46,
+    letterSpacing: -1.2,
+  },
+  titleAccent: {
+    color: Colors.primary,
   },
   subtitle: {
     fontSize: 15,
@@ -190,29 +237,57 @@ const styles = StyleSheet.create({
     marginTop: 12,
   },
   foodArt: {
-    height: 205,
-    borderRadius: 28,
+    height: 250,
+    borderRadius: 26,
+    overflow: "hidden",
     backgroundColor: Colors.primary,
     marginTop: 26,
-    alignItems: "center",
-    justifyContent: "center",
+    position: "relative",
+  },
+  foodImage: {
+    width: "100%",
+    height: "100%",
+    position: "absolute",
+  },
+  imageOverlay: {
+    // ...StyleSheet.absoluteFillObject,
+    backgroundColor: "rgba(15, 23, 42, 0.12)",
   },
   artBadge: {
     position: "absolute",
-    bottom: 15,
-    right: 15,
+    top: 14,
+    right: 14,
     backgroundColor: "#fff",
-    borderRadius: 20,
+    borderRadius: 22,
     paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingVertical: 9,
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
+    elevation: 3,
   },
   artBadgeText: {
-    fontWeight: "700",
+    fontWeight: "800",
     color: Colors.text,
     fontSize: 12,
+  },
+  foodLabel: {
+    position: "absolute",
+    bottom: 0,
+    left: 0,
+    right: 0,
+    padding: 17,
+    backgroundColor: "rgba(15, 23, 42, 0.65)",
+  },
+  foodLabelTitle: {
+    color: "#fff",
+    fontWeight: "900",
+    fontSize: 17,
+  },
+  foodLabelSubtitle: {
+    color: "#fff",
+    fontSize: 12,
+    marginTop: 4,
   },
   primary: {
     backgroundColor: Colors.primary,
@@ -223,6 +298,10 @@ const styles = StyleSheet.create({
     justifyContent: "center",
     alignItems: "center",
     gap: 10,
+    elevation: 3,
+  },
+  disabledButton: {
+    opacity: 0.6,
   },
   primaryText: {
     color: "#fff",
@@ -241,19 +320,29 @@ const styles = StyleSheet.create({
   features: {
     flexDirection: "row",
     justifyContent: "space-between",
-    marginTop: 20,
+    marginTop: 18,
     paddingVertical: 18,
     borderTopWidth: 1,
     borderColor: Colors.border,
   },
   feature: {
     alignItems: "center",
+    flex: 1,
     gap: 7,
+  },
+  featureIcon: {
+    width: 42,
+    height: 42,
+    borderRadius: 14,
+    backgroundColor: "#FFF0E2",
+    alignItems: "center",
+    justifyContent: "center",
   },
   featureText: {
     fontSize: 11,
     color: Colors.textSecondary,
-    fontWeight: "600",
+    fontWeight: "700",
+    textAlign: "center",
   },
   footer: {
     textAlign: "center",
