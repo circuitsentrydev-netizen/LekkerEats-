@@ -55,7 +55,17 @@ export async function createCustomerOrder(
 ): Promise<CreateOrderResult | null> {
   const requestedItems = JSON.stringify(input.items);
 
-  const menuItems = await sql`
+  type MenuItemRow = {
+    id: string; name: string; price: number | string; is_available: boolean;
+    extra_options: unknown; removable_ingredients: unknown; quantity: number | string;
+    customization: string | null; selected_extras: unknown; removed_ingredients: unknown;
+  };
+  type NormalizedMenuItem = MenuItemRow & {
+    selectedExtras: { id: string; name: string; price: number | string }[];
+    removedIngredients: string[]; unitPrice: number;
+  };
+
+  const menuItems = (await sql`
     SELECT
       food_items.id,
       food_items.name,
@@ -72,13 +82,13 @@ export async function createCustomerOrder(
       AS requested(item)
       ON food_items.id = (requested.item->>'foodItemId')::uuid
     WHERE food_items.is_available = true
-  `;
+  `) as unknown as MenuItemRow[];
 
   if (menuItems.length !== input.items.length) {
     throw new Error("One or more menu items are unavailable or invalid");
   }
 
-  const normalizedItems = menuItems.map((item) => {
+  const normalizedItems: NormalizedMenuItem[] = menuItems.map((item): NormalizedMenuItem => {
     const availableExtras = Array.isArray(item.extra_options)
       ? item.extra_options
       : typeof item.extra_options === "string"
