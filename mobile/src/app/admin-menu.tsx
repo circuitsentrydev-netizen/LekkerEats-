@@ -128,6 +128,17 @@ export default function AdminMenuScreen() {
     setSaving(true);
 
     try {
+      let finalImageUrl = imageUrl.trim();
+      if (pickedImage?.base64) {
+        const mimeType = pickedImage.mimeType === "image/png" || pickedImage.mimeType === "image/webp" ? pickedImage.mimeType : "image/jpeg";
+        const uploaded = await apiRequest<{ data: { imageUrl: string } }>("/admin/food-items/upload-image", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ base64: pickedImage.base64, mimeType }),
+        });
+        finalImageUrl = uploaded.data.imageUrl;
+      }
+
       await apiRequest(editingId ? `/admin/food-items/${editingId}` : "/admin/food-items", {
         method: editingId ? "PATCH" : "POST",
         headers: { Authorization: `Bearer ${token}` },
