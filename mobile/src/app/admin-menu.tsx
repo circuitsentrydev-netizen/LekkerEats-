@@ -88,7 +88,7 @@ export default function AdminMenuScreen() {
 
   async function addItem() {
     const numericPrice = Number(price);
-    const extraOptions = extraOptionsText.split("\\n").map((line) => line.trim()).filter(Boolean).map((line) => {
+    const extraOptions = extraOptionsText.split("\n").map((line) => line.trim()).filter(Boolean).map((line) => {
       const [extraName, extraPriceText] = line.split("|");
       const extraPrice = Number(extraPriceText);
       return { id: extraName.trim().toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), name: extraName.trim(), price: extraPrice };
@@ -314,7 +314,7 @@ export default function AdminMenuScreen() {
               setPrice(String(item.price));
               setImageUrl(item.image_url || "");
               setCategoryId(item.category_id || null);
-              setExtraOptionsText((item.extra_options || []).map((extra) => `${extra.name}|${extra.price}`).join("\\n"));
+              setExtraOptionsText((item.extra_options || []).map((extra) => `${extra.name}|${extra.price}`).join("\n"));
               setRemovableIngredientsText((item.removable_ingredients || []).join(", "));
             }}><Text style={styles.toggleText}>Edit</Text></TouchableOpacity>
             <TouchableOpacity style={styles.toggle} onPress={async () => {
