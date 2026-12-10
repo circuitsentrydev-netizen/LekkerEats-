@@ -17,6 +17,22 @@ export async function getCustomerOrderTracking(
       o.created_at,
       o.updated_at,
 
+      COALESCE(
+        (
+          SELECT jsonb_agg(
+            jsonb_build_object(
+              'status', history.status,
+              'note', history.note,
+              'created_at', history.created_at
+            )
+            ORDER BY history.created_at ASC
+          )
+          FROM order_status_history history
+          WHERE history.order_id = o.id
+        ),
+        '[]'::jsonb
+      ) AS status_history,
+
       od.id AS delivery_id,
       od.vehicle_type,
       od.delivery_status,
