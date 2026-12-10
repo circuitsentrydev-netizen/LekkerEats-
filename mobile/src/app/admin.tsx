@@ -35,14 +35,22 @@ export default function AdminDashboardScreen() {
     if (!token) { setError("Please log in to access the dashboard."); setLoading(false); return; }
     setLoading(true); setError("");
     try {
-      const [dashboardResponse, customersResponse, argumentsResponse] = await Promise.all([
+      const [dashboardResponse, customersResponse] = await Promise.all([
         apiRequest<{ success: boolean; data?: DashboardData }>("/admin/dashboard", { headers: { Authorization: `Bearer ${token}` } }),
         apiRequest<{ success: boolean; data?: Customer[] }>("/admin/customers", { headers: { Authorization: `Bearer ${token}` } }),
-        apiRequest<{ success: boolean; data?: AnalyticsData }>("/admin/analytics", { headers: { Authorization: `Bearer ${token}` } }),
       ]);
       setDashboard(dashboardResponse.data || dashboardResponse);
       setCustomersCount(Array.isArray(customersResponse.data) ? customersResponse.data.length : 0);
-      setAnalytics(argumentsResponse.data || null);
+
+      try {
+        const analyticsResponse = await apiRequest<{ success: boolean; data?: AnalyticsData }>("/admin/analytics", {
+          headers: { Authorization: `Bearer ${token}` },
+        });
+        setAnalytics(analyticsResponse.data || null);
+      } catch (analyticsError) {
+        setAnalytics(null);
+        console.warn("Admin analytics could not be loaded:", analyticsError);
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load dashboard.");
     } finally { setLoading(false); }
@@ -145,7 +153,17 @@ export default function AdminDashboardScreen() {
             })}
           </View>
         </View>
-      ) : null}
+      ) : (
+        <View style={styles.chartCard}>
+          <Text style={styles.chartTitle}>Business Analytics</Text>
+          <Text style={styles.analyticsUnavailable}>
+            Analytics could not be loaded. Check the backend logs and refresh the dashboard.
+          </Text>
+          <TouchableOpacity style={styles.analyticsRefresh} onPress={loadDashboard}>
+            <Text style={styles.analyticsRefreshText}>Refresh analytics</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     <Text style={styles.heading}>Management</Text>
     {sections.map((section) => <TouchableOpacity key={section.title} style={styles.section} onPress={() => router.push(section.route as Parameters<typeof router.push>[0])}>
       <View style={styles.icon}><Ionicons name={section.icon} size={24} color={Colors.primary} /></View><View style={styles.sectionInfo}><Text style={styles.sectionTitle}>{section.title}</Text><Text style={styles.sectionDescription}>{section.description}</Text></View><Ionicons name="chevron-forward" size={20} color={Colors.textSecondary} />
@@ -162,7 +180,7 @@ const styles = StyleSheet.create({
   muted: { color: Colors.textSecondary, fontSize: 12, marginTop: 5 }, heading: { color: Colors.text, fontSize: 17, fontWeight: "900", marginTop: 12, marginBottom: 12 },
   grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 }, stat: { flexGrow: 1, width: "47%", backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: 15, padding: 14 },
   statLabel: { color: Colors.textSecondary, fontSize: 11, fontWeight: "700", textTransform: "capitalize" }, statValue: { color: Colors.primary, fontSize: 22, fontWeight: "900", marginTop: 8 },
-  chartCard: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: 15, padding: 14, marginBottom: 12 },
+  analyticsUnavailable: { color: Colors.textSecondary, fontSize: 12, lineHeight: 18 },\n  analyticsRefresh: { alignSelf: "flex-start", marginTop: 12, paddingHorizontal: 12, paddingVertical: 8, backgroundColor: Colors.primary, borderRadius: 9 },\n  analyticsRefreshText: { color: Colors.white, fontSize: 11, fontWeight: "800" },\n  chartCard: { backgroundColor: Colors.surface, borderWidth: 1, borderColor: Colors.border, borderRadius: 15, padding: 14, marginBottom: 12 },
   chartTitle: { color: Colors.text, fontSize: 13, fontWeight: "900", marginBottom: 13 },
   monthChart: { flexDirection: "row", alignItems: "flex-end", justifyContent: "space-around", height: 145, paddingTop: 8 },
   monthColumn: { alignItems: "center", justifyContent: "flex-end", flex: 1, height: "100%" },
