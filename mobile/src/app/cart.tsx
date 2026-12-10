@@ -139,7 +139,7 @@ export default function CartScreen() {
 
                     <TouchableOpacity
                       style={styles.quantityButton}
-                      onPress={() => addItem(item, item.customization)}
+                      onPress={() => addItem(item, item.customization, item.selectedExtras, item.removedIngredients)}
                     >
                       <Ionicons
                         name="add"
