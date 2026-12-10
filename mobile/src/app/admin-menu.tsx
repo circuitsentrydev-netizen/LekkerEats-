@@ -386,7 +386,8 @@ export default function AdminMenuScreen() {
               setName(item.name);
               setDescription(item.description || "");
               setPrice(String(item.price));
-              setImageUrl(item.image_url || "");\n              setPickedImage(null);
+              setImageUrl(item.image_url || "");
+              setPickedImage(null);
               setCategoryId(item.category_id || null);
               setExtraOptionsText((item.extra_options || []).map((extra) => `${extra.name}|${extra.price}`).join("\n"));
               setRemovableIngredientsText((item.removable_ingredients || []).join(", "));
