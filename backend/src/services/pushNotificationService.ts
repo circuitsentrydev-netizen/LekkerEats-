@@ -27,7 +27,7 @@ export async function sendOrderPushNotification(
 
     if (
       typeof token !== "string" ||
-      !/^(Expo|Exponent)PushToken\\[[^\\]]+\\]$/.test(token)
+      !/^(Expo|Exponent)PushToken\[[^\]]+\]$/.test(token)
     ) {
       return;
     }
