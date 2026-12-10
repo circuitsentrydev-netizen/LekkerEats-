@@ -176,7 +176,33 @@ export default function AdminMenuScreen() {
     }
   }
 
-  async function chooseImage() {\n    try {\n      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 3], quality: 0.55, base64: true });\n      if (!result.canceled && result.assets[0]?.base64) {\n        const asset = result.assets[0];\n        if (asset.base64.length > 5_500_000) { Alert.alert("Image too large", "Please choose a smaller image (under 4 MB)."); return; }\n        setPickedImage(asset);\n      }\n    } catch (error) { Alert.alert("Image selection failed", error instanceof Error ? error.message : "Try selecting the image again."); }\n  }\n\n  async function toggleAvailability(item: FoodItem) {
+  async function chooseImage() {
+    try {
+      const result = await ImagePicker.launchImageLibraryAsync({
+        mediaTypes: ["images"],
+        allowsEditing: true,
+        aspect: [4, 3],
+        quality: 0.55,
+        base64: true,
+      });
+
+      if (!result.canceled && result.assets[0]?.base64) {
+        const asset = result.assets[0];
+        if (asset.base64.length > 5_500_000) {
+          Alert.alert("Image too large", "Please choose a smaller image (under 4 MB).");
+          return;
+        }
+        setPickedImage(asset);
+      }
+    } catch (error) {
+      Alert.alert(
+        "Image selection failed",
+        error instanceof Error ? error.message : "Try selecting the image again."
+      );
+    }
+  }
+
+  async function toggleAvailability(item: FoodItem) {
     try {
       await apiRequest(`/admin/food-items/${item.id}`, {
         method: "PATCH",
@@ -267,12 +293,28 @@ export default function AdminMenuScreen() {
           keyboardType="decimal-pad"
         />
 
+        <TouchableOpacity style={styles.imageButton} onPress={chooseImage} disabled={saving}>
+          <Ionicons name="image-outline" size={20} color={Colors.primary} />
+          <Text style={styles.imageButtonText}>
+            {pickedImage ? "Choose a different photo" : "Upload menu photo"}
+          </Text>
+        </TouchableOpacity>
+        {(pickedImage || imageUrl) ? (
+          <Image
+            source={{ uri: pickedImage?.uri || imageUrl }}
+            style={styles.imagePreview}
+            resizeMode="cover"
+          />
+        ) : null}
         <TextInput
           style={styles.input}
-          placeholder="Image URL (optional)"
+          placeholder="Or paste image URL (optional)"
           placeholderTextColor={Colors.textSecondary}
-          value={imageUrl}
-          onChangeText={setImageUrl}
+          value={imageUrl.startsWith("data:image/") ? "" : imageUrl}
+          onChangeText={(value) => {
+            setImageUrl(value);
+            setPickedImage(null);
+          }}
           autoCapitalize="none"
         />
 
