@@ -31,6 +31,8 @@ export async function getCustomerOrders(userId: string) {
               'unit_price', oi.unit_price,
               'quantity', oi.quantity,
               'customization', oi.customization,
+              'selected_extras', oi.selected_extras,
+              'removed_ingredients', oi.removed_ingredients,
               'line_total', oi.line_total
             )
             ORDER BY oi.created_at
