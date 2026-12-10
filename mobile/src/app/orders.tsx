@@ -19,6 +19,9 @@ type OrderItem = {
   quantity: number;
   unit_price: number | string;
   line_total: number | string;
+  customization?: string | null;
+  selected_extras?: { name: string; price: number | string }[];
+  removed_ingredients?: string[];
 };
 
 type Order = {
@@ -220,6 +223,9 @@ export default function OrdersScreen() {
                   <Text style={styles.itemPrice}>
                     R{Number(item.line_total).toFixed(2)}
                   </Text>
+                  {item.selected_extras?.length ? <Text style={styles.itemText}>Extras: {item.selected_extras.map((extra) => extra.name).join(", ")}</Text> : null}
+                  {item.removed_ingredients?.length ? <Text style={styles.itemText}>Removed: {item.removed_ingredients.join(", ")}</Text> : null}
+                  {item.customization ? <Text style={styles.itemText}>Request: {item.customization}</Text> : null}
                 </View>
               ))}
 
