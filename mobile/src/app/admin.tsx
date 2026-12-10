@@ -42,6 +42,7 @@ export default function AdminDashboardScreen() {
       ]);
       setDashboard(dashboardResponse.data || dashboardResponse);
       setCustomersCount(Array.isArray(customersResponse.data) ? customersResponse.data.length : 0);
+      setAnalytics(argumentsResponse.data || null);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Unable to load dashboard.");
     } finally { setLoading(false); }
