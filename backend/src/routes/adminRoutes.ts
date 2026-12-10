@@ -364,6 +364,25 @@ router.patch(
   }
 );
 
+router.delete(
+  "/food-items/:id",
+  async (req: Request, res: Response) => {
+    try {
+      const archived = await sql`
+        UPDATE food_items
+        SET is_available = false, updated_at = NOW()
+        WHERE id = ${req.params.id}
+        RETURNING id, name, is_available
+      `;
+      if (!archived.length) return res.status(404).json({ success: false, message: "Menu item not found" });
+      return res.status(200).json({ success: true, message: "Menu item removed from the active menu", data: archived[0] });
+    } catch (error) {
+      console.error("Archive food item error:", error);
+      return res.status(500).json({ success: false, message: "Unable to remove menu item" });
+    }
+  }
+);
+
 router.get(
   "/orders",
   async (_req: Request, res: Response) => {
