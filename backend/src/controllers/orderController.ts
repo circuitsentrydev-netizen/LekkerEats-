@@ -87,13 +87,14 @@ export async function placeOrder(
       message?: string;
     };
 
-    const isInvalidMenuItem =
-      databaseError.message ===
-      "One or more menu items are unavailable or invalid";
+    const invalidOrderSelection =
+      databaseError.message === "One or more menu items are unavailable or invalid" ||
+      databaseError.message === "One or more selected extras are invalid for this menu item" ||
+      databaseError.message === "One or more ingredient removal choices are invalid for this menu item";
 
-    res.status(isInvalidMenuItem ? 400 : 500).json({
+    res.status(invalidOrderSelection ? 400 : 500).json({
       success: false,
-      message: isInvalidMenuItem
+      message: invalidOrderSelection
         ? databaseError.message
         : "Unable to place order",
       ...(process.env.NODE_ENV !== "production" && {
