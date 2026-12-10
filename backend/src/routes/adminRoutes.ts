@@ -23,7 +23,7 @@ const foodItemSchema = z.object({
   name: z.string().trim().min(2).max(150),
   description: z.string().trim().max(1000).default(""),
   price: z.number().positive(),
-  imageUrl: z.string().trim().url().optional().or(z.literal("")),
+  imageUrl: z.string().trim().refine((value) => value === "" || z.url().safeParse(value).success || /^data:image\\/(?:jpeg|png|webp);base64,/i.test(value), "Image must be a valid URL or uploaded image").optional().or(z.literal("")),
   isAvailable: z.boolean().default(true),
   isPopular: z.boolean().default(false),
   extraOptions: z.array(z.object({ id: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(100), price: z.number().min(0).max(10000) })).max(30).default([]),
@@ -249,6 +249,39 @@ router.get(
         message: "Unable to fetch menu items",
       });
     }
+  }
+);
+
+router.post(
+  "/food-items/upload-image",
+  async (req: Request, res: Response) => {
+    const payloadSchema = z.object({
+      base64: z.string().min(1).max(5_500_000),
+      mimeType: z.enum(["image/jpeg", "image/png", "image/webp"]),
+    });
+    const validation = payloadSchema.safeParse(req.body);
+    if (!validation.success) {
+      return res.status(400).json({
+        success: false,
+        message: "Choose a JPEG, PNG, or WebP image smaller than 4 MB.",
+      });
+    }
+
+    const { base64, mimeType } = validation.data;
+    const cleanedBase64 = base64.replace(/^data:image\\/(?:jpeg|png|webp);base64,/i, "");
+    if (!/^[A-Za-z0-9+/]*={0,2}$/.test(cleanedBase64) || cleanedBase64.length % 4 !== 0) {
+      return res.status(400).json({ success: false, message: "The selected image data is invalid." });
+    }
+
+    const estimatedBytes = Math.floor((cleanedBase64.length * 3) / 4);
+    if (estimatedBytes > 4 * 1024 * 1024) {
+      return res.status(413).json({ success: false, message: "Image must be smaller than 4 MB." });
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: { imageUrl: `data:${mimeType};base64,${cleanedBase64}` },
+    });
   }
 );
 
