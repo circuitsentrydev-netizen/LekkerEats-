@@ -51,7 +51,9 @@ router.get("/items", async (req: Request, res: Response) => {
           price,
           image_url,
           is_available,
-          is_popular
+          is_popular,
+          extra_options,
+          removable_ingredients
         FROM food_items
         WHERE category_id = ${categoryId}
           AND is_available = true
@@ -68,7 +70,9 @@ router.get("/items", async (req: Request, res: Response) => {
           price,
           image_url,
           is_available,
-          is_popular
+          is_popular,
+          extra_options,
+          removable_ingredients
         FROM food_items
         WHERE category_id = ${categoryId}
           AND is_available = true
@@ -84,7 +88,9 @@ router.get("/items", async (req: Request, res: Response) => {
           price,
           image_url,
           is_available,
-          is_popular
+          is_popular,
+          extra_options,
+          removable_ingredients
         FROM food_items
         WHERE is_available = true
           AND is_popular = true
@@ -100,7 +106,9 @@ router.get("/items", async (req: Request, res: Response) => {
           price,
           image_url,
           is_available,
-          is_popular
+          is_popular,
+          extra_options,
+          removable_ingredients
         FROM food_items
         WHERE is_available = true
         ORDER BY name ASC
