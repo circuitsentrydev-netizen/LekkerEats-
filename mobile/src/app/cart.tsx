@@ -118,7 +118,7 @@ export default function CartScreen() {
                   </Text>
 
                   <Text style={styles.itemPrice}>
-                    R{Number(item.price).toFixed(2)}
+                    R{(Number(item.price) + item.selectedExtras.reduce((sum, extra) => sum + Number(extra.price), 0)).toFixed(2)}
                   </Text>
 
                   <View style={styles.quantityContainer}>
@@ -148,11 +148,9 @@ export default function CartScreen() {
                       />
                     </TouchableOpacity>
                   </View>
-                  {item.customization ? (
-                    <Text style={styles.customizationText} numberOfLines={3}>
-                      {item.customization}
-                    </Text>
-                  ) : null}
+                  {item.selectedExtras.length > 0 ? <Text style={styles.customizationText} numberOfLines={2}>Extras: {item.selectedExtras.map((extra) => extra.name).join(", ")}</Text> : null}
+                  {item.removedIngredients.length > 0 ? <Text style={styles.customizationText} numberOfLines={2}>Removed: {item.removedIngredients.join(", ")}</Text> : null}
+                  {item.customization ? <Text style={styles.customizationText} numberOfLines={3}>{item.customization}</Text> : null}
                   <TouchableOpacity
                     style={styles.editItemButton}
                     onPress={() => router.push({
@@ -162,6 +160,8 @@ export default function CartScreen() {
                         cartKey: item.cartKey,
                         quantity: String(item.quantity),
                         customization: item.customization,
+                        selectedExtras: JSON.stringify(item.selectedExtras.map((extra) => extra.id)),
+                        removedIngredients: JSON.stringify(item.removedIngredients),
                       },
                     })}
                   >
@@ -173,7 +173,7 @@ export default function CartScreen() {
                   <Text style={styles.lineTotal}>
                     R
                     {(
-                      Number(item.price) * item.quantity
+                      (Number(item.price) + item.selectedExtras.reduce((sum, extra) => sum + Number(extra.price), 0)) * item.quantity
                     ).toFixed(2)}
                   </Text>
 
