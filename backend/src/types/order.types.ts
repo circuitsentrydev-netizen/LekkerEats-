@@ -8,6 +8,8 @@ export const createOrderSchema = z.object({
         foodItemId: z.string().uuid(),
         quantity: z.number().int().min(1).max(50),
         customization: z.string().trim().max(500).optional(),
+        selectedExtras: z.array(z.string().trim().min(1).max(80)).max(30).default([]),
+        removedIngredients: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
       })
     )
     .min(1)
@@ -29,6 +31,8 @@ export interface OrderItemRecord {
   unit_price: number;
   quantity: number;
   customization: string | null;
+  selected_extras: { id: string; name: string; price: number }[];
+  removed_ingredients: string[];
   line_total: number;
 }
 
