@@ -92,7 +92,7 @@ export default function CartScreen() {
             contentContainerStyle={styles.cartList}
           >
             {items.map((item) => (
-              <View key={item.id} style={styles.cartItem}>
+              <View key={item.cartKey} style={styles.cartItem}>
                 {item.image_url ? (
                   <Image
                     source={{ uri: item.image_url }}
@@ -124,7 +124,7 @@ export default function CartScreen() {
                   <View style={styles.quantityContainer}>
                     <TouchableOpacity
                       style={styles.quantityButton}
-                      onPress={() => decreaseItem(item.id)}
+                      onPress={() => decreaseItem(item.cartKey)}
                     >
                       <Ionicons
                         name="remove"
@@ -139,7 +139,7 @@ export default function CartScreen() {
 
                     <TouchableOpacity
                       style={styles.quantityButton}
-                      onPress={() => addItem(item)}
+                      onPress={() => addItem(item, item.customization)}
                     >
                       <Ionicons
                         name="add"
@@ -148,6 +148,25 @@ export default function CartScreen() {
                       />
                     </TouchableOpacity>
                   </View>
+                  {item.customization ? (
+                    <Text style={styles.customizationText} numberOfLines={3}>
+                      {item.customization}
+                    </Text>
+                  ) : null}
+                  <TouchableOpacity
+                    style={styles.editItemButton}
+                    onPress={() => router.push({
+                      pathname: "/menu-item/[foodItemId]",
+                      params: {
+                        foodItemId: item.id,
+                        cartKey: item.cartKey,
+                        quantity: String(item.quantity),
+                        customization: item.customization,
+                      },
+                    })}
+                  >
+                    <Text style={styles.editItemText}>Edit item</Text>
+                  </TouchableOpacity>
                 </View>
 
                 <View style={styles.itemRight}>
@@ -159,7 +178,7 @@ export default function CartScreen() {
                   </Text>
 
                   <TouchableOpacity
-                    onPress={() => removeItem(item.id)}
+                    onPress={() => removeItem(item.cartKey)}
                     style={styles.removeButton}
                   >
                     <Ionicons
