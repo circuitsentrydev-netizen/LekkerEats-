@@ -1,6 +1,7 @@
 
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import { Alert } from "react-native";
 import {
     Image,
     ScrollView,
@@ -18,6 +19,7 @@ export default function CartScreen() {
     addItem,
     decreaseItem,
     removeItem,
+    clearCart,
     subtotal,
     totalItems,
   } = useCart();
@@ -42,6 +44,17 @@ export default function CartScreen() {
             {totalItems} {totalItems === 1 ? "item" : "items"}
           </Text>
         </View>
+        {items.length > 0 && (
+          <TouchableOpacity
+            style={styles.clearCartButton}
+            onPress={() => Alert.alert("Clear cart?", "Remove all items from your cart?", [
+              { text: "Cancel", style: "cancel" },
+              { text: "Clear cart", style: "destructive", onPress: clearCart },
+            ])}
+          >
+            <Text style={styles.clearCartText}>Clear</Text>
+          </TouchableOpacity>
+        )}
       </View>
 
       {items.length === 0 ? (
@@ -240,7 +253,10 @@ const styles = StyleSheet.create({
   },
   headerTitleContainer: {
     marginLeft: 15,
+    flex: 1,
   },
+  clearCartButton: { paddingHorizontal: 12, paddingVertical: 9, borderRadius: 10, backgroundColor: "#FFE5E5" },
+  clearCartText: { color: Colors.error, fontSize: 12, fontWeight: "800" },
   headerTitle: {
     fontSize: 25,
     fontWeight: "900",
