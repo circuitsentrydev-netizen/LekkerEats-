@@ -8,7 +8,7 @@ import { useAuth } from "../context/AuthContext";
 import { apiRequest } from "../lib/api";
 
 type Driver = { id: string; first_name: string; last_name: string; email: string };
-type OrderItem = { item_name: string; quantity: number; line_total: number | string };
+type OrderItem = { item_name: string; quantity: number; line_total: number | string; customization?: string | null; selected_extras?: { name: string; price: number | string }[]; removed_ingredients?: string[] };
 type Order = {
   id: string; order_number: string | number; status: string; payment_status: string;
   payment_method?: string; total: number | string; created_at: string;
@@ -125,7 +125,7 @@ export default function AdminOrdersScreen() {
           </View>
           <Text style={styles.customer}>{order.first_name} {order.last_name} · {order.email}</Text>
           {order.phone ? <Text style={styles.muted}>{order.phone}</Text> : null}
-          {(order.items || []).map((item, i) => <Text key={`${order.id}-${i}`} style={styles.item}>{item.quantity} × {item.item_name} · R{Number(item.line_total).toFixed(2)}</Text>)}
+          {(order.items || []).map((item, i) => <View key={`${order.id}-${i}`}><Text style={styles.item}>{item.quantity} × {item.item_name} · R{Number(item.line_total).toFixed(2)}</Text>{item.selected_extras?.length ? <Text style={styles.muted}>Extras: {item.selected_extras.map((extra) => extra.name).join(", ")}</Text> : null}{item.removed_ingredients?.length ? <Text style={styles.muted}>Removed: {item.removed_ingredients.join(", ")}</Text> : null}{item.customization ? <Text style={styles.muted}>Request: {item.customization}</Text> : null}</View>)}
           {order.delivery_address ? <Text style={styles.address}>Delivery: {order.delivery_address}</Text> : null}
           <Text style={styles.current}>Status: {order.status.replace(/_/g, " ")}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false}><View style={styles.row}>
