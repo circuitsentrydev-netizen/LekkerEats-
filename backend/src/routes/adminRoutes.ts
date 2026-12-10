@@ -2,6 +2,7 @@
 import { Request, Response, Router } from "express";
 import { z } from "zod";
 import sql from "../config/db";
+import { sendOrderPushNotification } from "../services/pushNotificationService";
 import {
     AuthenticatedRequest,
     authenticateToken,
@@ -590,6 +591,13 @@ router.patch(
           message: "Order not found",
         });
       }
+
+      const pushBody = note || `Your LekkerEats order is now ${status.replace(/_/g, " ")}.`;
+      await sendOrderPushNotification(
+        updated[0].id,
+        "LekkerEats order update",
+        pushBody
+      );
 
       return res.status(200).json({
         success: true,
