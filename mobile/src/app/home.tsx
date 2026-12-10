@@ -106,7 +106,7 @@ export default function HomeScreen() {
           <View style={styles.headerActions}>
             <TouchableOpacity
               style={styles.profileButton}
-              onPress={() => router.push("/profile")}
+              onPress={() => router.push(user ? "/profile" : "/login")}
             >
               <Ionicons name="person-circle-outline" size={25} color={Colors.primary} />
             </TouchableOpacity>
@@ -237,6 +237,14 @@ export default function HomeScreen() {
                     {item.description || "Freshly prepared and delicious."}
                   </Text>
 
+                  <TouchableOpacity
+                    style={styles.viewItemButton}
+                    onPress={() => router.push(`/menu-item/${item.id}`)}
+                  >
+                    <Text style={styles.viewItemText}>View Item</Text>
+                    <Ionicons name="chevron-forward" size={15} color={Colors.primary} />
+                  </TouchableOpacity>
+
                   <View style={styles.foodBottom}>
                     <Text style={styles.foodPrice}>R{Number(item.price).toFixed(2)}</Text>
                     <TouchableOpacity style={styles.addButton} onPress={() => handleAdd(item)}>
@@ -364,7 +372,9 @@ const styles = StyleSheet.create({
   foodDetails: { padding: 12 },
   foodName: { fontSize: 15, fontWeight: "800", color: Colors.text },
   foodDescription: { fontSize: 11, color: Colors.textSecondary, marginTop: 6, lineHeight: 16, minHeight: 32 },
-  foodBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 12 },
+  viewItemButton: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 10, paddingVertical: 5 },
+  viewItemText: { color: Colors.primary, fontSize: 12, fontWeight: "800" },
+  foodBottom: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginTop: 6 },
   foodPrice: { fontSize: 15, fontWeight: "900", color: Colors.primary },
   addButton: { width: 34, height: 34, borderRadius: 11, backgroundColor: Colors.primary, alignItems: "center", justifyContent: "center" },
   footer: { alignItems: "center", paddingVertical: 30 },
