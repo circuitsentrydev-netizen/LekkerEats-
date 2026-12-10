@@ -100,6 +100,79 @@ router.get(
 );
 
 router.get(
+  "/analytics",
+  async (_req: Request, res: Response) => {
+    try {
+      const [monthly, statuses, popularItems, delivery] = await Promise.all([
+        sql`
+          SELECT
+            TO_CHAR(months.month_start, 'Mon') AS month,
+            COALESCE(COUNT(orders.id), 0)::integer AS orders,
+            COALESCE(SUM(orders.total) FILTER (WHERE orders.payment_status = 'paid'), 0) AS revenue
+          FROM generate_series(
+            DATE_TRUNC('month', NOW()) - INTERVAL '5 months',
+            DATE_TRUNC('month', NOW()),
+            INTERVAL '1 month'
+          ) AS months(month_start)
+          LEFT JOIN orders
+            ON DATE_TRUNC('month', orders.created_at) = months.month_start
+          GROUP BY months.month_start
+          ORDER BY months.month_start
+        `,
+        sql`
+          SELECT status, COUNT(*)::integer AS count
+          FROM orders
+          GROUP BY status
+          ORDER BY count DESC
+        `,
+        sql`
+          SELECT item_name, SUM(quantity)::integer AS quantity
+          FROM order_items
+          GROUP BY item_name
+          ORDER BY quantity DESC
+          LIMIT 5
+        `,
+        sql`
+          SELECT delivery_status AS status, COUNT(*)::integer AS count
+          FROM order_deliveries
+          GROUP BY delivery_status
+          ORDER BY count DESC
+        `,
+      ]);
+
+      return res.status(200).json({
+        success: true,
+        data: {
+          monthly: monthly.map((row) => ({
+            month: String(row.month),
+            orders: Number(row.orders || 0),
+            revenue: Number(row.revenue || 0),
+          })),
+          statuses: statuses.map((row) => ({
+            status: String(row.status),
+            count: Number(row.count || 0),
+          })),
+          popularItems: popularItems.map((row) => ({
+            item: String(row.item_name),
+            quantity: Number(row.quantity || 0),
+          })),
+          delivery: delivery.map((row) => ({
+            status: String(row.status),
+            count: Number(row.count || 0),
+          })),
+        },
+      });
+    } catch (error) {
+      console.error("Admin analytics error:", error);
+      return res.status(500).json({
+        success: false,
+        message: "Unable to load analytics",
+      });
+    }
+  }
+);
+
+router.get(
   "/categories",
   async (_req: Request, res: Response) => {
     try {
