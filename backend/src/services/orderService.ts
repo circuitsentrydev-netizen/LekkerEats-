@@ -119,7 +119,21 @@ export async function createCustomerOrder(
     }
     const extrasTotal = selectedExtras.reduce((sum: number, extra: { price: number | string }) => sum + Number(extra.price), 0);
     const unitPrice = Number(item.price) + extrasTotal;
-    return { ...item, selectedExtras, removedIngredients, unitPrice };
+    return {
+      id: item.id,
+      name: item.name,
+      price: item.price,
+      is_available: item.is_available,
+      extra_options: item.extra_options,
+      removable_ingredients: item.removable_ingredients,
+      quantity: item.quantity,
+      customization: item.customization,
+      selected_extras: item.selected_extras,
+      removed_ingredients: item.removed_ingredients,
+      selectedExtras,
+      removedIngredients,
+      unitPrice,
+    };
   });
 
   const subtotal = normalizedItems.reduce(
