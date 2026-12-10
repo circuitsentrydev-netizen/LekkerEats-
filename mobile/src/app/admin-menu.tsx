@@ -331,6 +331,12 @@ export default function AdminMenuScreen() {
                 {item.is_available ? "Disable" : "Enable"}
               </Text>
             </TouchableOpacity>
+            <TouchableOpacity style={styles.toggle} onPress={() => Alert.alert("Remove menu item?", "This archives the item from the active menu while preserving existing order history.", [{ text: "Cancel", style: "cancel" }, { text: "Remove", style: "destructive", onPress: async () => {
+              try {
+                await apiRequest(`/admin/food-items/${item.id}`, { method: "DELETE", headers: { Authorization: `Bearer ${token}` } });
+                await loadMenu();
+              } catch (error) { Alert.alert("Remove failed", error instanceof Error ? error.message : "Please try again."); }
+            } }])}><Text style={[styles.toggleText, { color: Colors.error }]}>Remove</Text></TouchableOpacity>
           </View>
         ))
       )}
