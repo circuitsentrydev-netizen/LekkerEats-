@@ -1,4 +1,5 @@
 import sql from "../config/db";
+import { sendOrderPushNotification } from "./pushNotificationService";
 import {
     DriverDeliveryStatusInput,
     DriverLocationInput,
@@ -143,7 +144,15 @@ export async function updateDriverLocation(
       delivery_status
   `;
 
-  return updated[0] ?? null;
+  const result = updated[0] ?? null;
+  if (result) {
+    await sendOrderPushNotification(
+      orderId,
+      "LekkerEats order delivered",
+      input.note || "Your order has been delivered."
+    );
+  }
+  return result;
 }
 
 export async function updateDriverDeliveryStatus(
@@ -200,7 +209,15 @@ export async function updateDriverDeliveryStatus(
       SELECT * FROM changed_order
     `;
 
-    return updated[0] ?? null;
+    const result = updated[0] ?? null;
+    if (result) {
+      await sendOrderPushNotification(
+        orderId,
+        "LekkerEats order on the way",
+        input.note || "Your driver has started delivering your order."
+      );
+    }
+    return result;
   }
 
   const updated = await sql`
