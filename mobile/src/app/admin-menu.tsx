@@ -187,12 +187,20 @@ export default function AdminMenuScreen() {
         base64: true,
       });
 
-      if (!result.canceled && result.assets[0]?.base64) {
+      if (!result.canceled) {
         const asset = result.assets[0];
-        if (asset.base64.length > 5_500_000) {
+        const base64 = asset?.base64;
+
+        if (!asset || !base64) {
+          Alert.alert("Image unavailable", "Please choose an image and try again.");
+          return;
+        }
+
+        if (base64.length > 5_500_000) {
           Alert.alert("Image too large", "Please choose a smaller image (under 4 MB).");
           return;
         }
+
         setPickedImage(asset);
       }
     } catch (error) {
