@@ -168,10 +168,7 @@ export default function OrdersScreen() {
           const status = (order.status || "pending").toLowerCase();
           const color = statusColors[status] || Colors.primary;
 
-          const canTrack =
-            status === "ready" ||
-            status === "out_for_delivery" ||
-            status === "delivered";
+          const canTrack = status !== "cancelled";
 
           return (
             <View key={order.id} style={styles.orderCard}>
@@ -269,7 +266,7 @@ export default function OrdersScreen() {
                   />
 
                   <Text style={styles.trackButtonText}>
-                    Track delivery
+                    Track order progress
                   </Text>
 
                   <Ionicons
