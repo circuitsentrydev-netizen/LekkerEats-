@@ -81,6 +81,8 @@ export default function CheckoutScreen() {
             foodItemId: item.id,
             quantity: item.quantity,
             customization: item.customization || undefined,
+            selectedExtras: item.selectedExtras.map((extra) => extra.id),
+            removedIngredients: item.removedIngredients,
           })),
           paymentMethod,
           deliveryAddress: address.trim(),
@@ -240,9 +242,9 @@ export default function CheckoutScreen() {
             <View style={styles.itemQuantity}>
               <Text style={styles.quantityText}>{item.quantity}×</Text>
             </View>
-            <View style={styles.itemDescription}><Text style={styles.itemName}>{item.name}</Text>{item.customization ? <Text style={styles.customizationSummary}>{item.customization}</Text> : null}</View>
+            <View style={styles.itemDescription}><Text style={styles.itemName}>{item.name}</Text>{item.selectedExtras.length > 0 ? <Text style={styles.customizationSummary}>Extras: {item.selectedExtras.map((extra) => extra.name).join(", ")}</Text> : null}{item.removedIngredients.length > 0 ? <Text style={styles.customizationSummary}>Removed: {item.removedIngredients.join(", ")}</Text> : null}{item.customization ? <Text style={styles.customizationSummary}>{item.customization}</Text> : null}</View>
             <Text style={styles.itemTotal}>
-              R{(Number(item.price) * item.quantity).toFixed(2)}
+              R{((Number(item.price) + item.selectedExtras.reduce((sum, extra) => sum + Number(extra.price), 0)) * item.quantity).toFixed(2)}
             </Text>
           </View>
         ))}
