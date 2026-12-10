@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { router } from "expo-router";
+import { router, useLocalSearchParams } from "expo-router";
 import {
   View,
   Text,
@@ -15,6 +15,7 @@ import { useAuth } from "../context/AuthContext";
 
 export default function LoginScreen() {
   const { login } = useAuth();
+  const { returnTo } = useLocalSearchParams<{ returnTo?: string }>();
 
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -42,7 +43,7 @@ export default function LoginScreen() {
       } else if (loggedInUser.role === "admin") {
         router.replace("/admin");
       } else {
-        router.replace("/home");
+        router.replace(returnTo === "checkout" ? "/checkout" : "/home");
       }
     } catch (e) {
       setError(
