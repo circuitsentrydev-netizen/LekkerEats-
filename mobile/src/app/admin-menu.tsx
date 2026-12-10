@@ -1,9 +1,11 @@
 import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
+import * as ImagePicker from "expo-image-picker";
 import { useCallback, useEffect, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
+  Image,
   ScrollView,
   StyleSheet,
   Text,
@@ -45,6 +47,7 @@ export default function AdminMenuScreen() {
   const [description, setDescription] = useState("");
   const [price, setPrice] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [pickedImage, setPickedImage] = useState<ImagePicker.ImagePickerAsset | null>(null);
   const [extraOptionsText, setExtraOptionsText] = useState("");
   const [removableIngredientsText, setRemovableIngredientsText] = useState("");
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -133,7 +136,7 @@ export default function AdminMenuScreen() {
           name: name.trim(),
           description: description.trim(),
           price: numericPrice,
-          imageUrl: imageUrl.trim(),
+          imageUrl: finalImageUrl,
           isAvailable: editingId ? (items.find((entry) => entry.id === editingId)?.is_available ?? true) : true,
           isPopular: editingId ? (items.find((entry) => entry.id === editingId)?.is_popular ?? false) : false,
           extraOptions,
@@ -162,7 +165,7 @@ export default function AdminMenuScreen() {
     }
   }
 
-  async function toggleAvailability(item: FoodItem) {
+  async function chooseImage() {\n    try {\n      const result = await ImagePicker.launchImageLibraryAsync({ mediaTypes: ["images"], allowsEditing: true, aspect: [4, 3], quality: 0.55, base64: true });\n      if (!result.canceled && result.assets[0]?.base64) {\n        const asset = result.assets[0];\n        if (asset.base64.length > 5_500_000) { Alert.alert("Image too large", "Please choose a smaller image (under 4 MB)."); return; }\n        setPickedImage(asset);\n      }\n    } catch (error) { Alert.alert("Image selection failed", error instanceof Error ? error.message : "Try selecting the image again."); }\n  }\n\n  async function toggleAvailability(item: FoodItem) {
     try {
       await apiRequest(`/admin/food-items/${item.id}`, {
         method: "PATCH",
@@ -329,7 +332,7 @@ export default function AdminMenuScreen() {
               setName(item.name);
               setDescription(item.description || "");
               setPrice(String(item.price));
-              setImageUrl(item.image_url || "");
+              setImageUrl(item.image_url || "");\n              setPickedImage(null);
               setCategoryId(item.category_id || null);
               setExtraOptionsText((item.extra_options || []).map((extra) => `${extra.name}|${extra.price}`).join("\n"));
               setRemovableIngredientsText((item.removable_ingredients || []).join(", "));
@@ -427,7 +430,7 @@ const styles = StyleSheet.create({
     color: Colors.text,
     marginBottom: 11,
   },
-  multiline: { minHeight: 75, textAlignVertical: "top" },
+  multiline: { minHeight: 75, textAlignVertical: "top" },\n  imageButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, borderWidth: 1, borderColor: Colors.primary, borderRadius: 12, padding: 13, marginBottom: 11, backgroundColor: "#FFF0E2" },\n  imageButtonText: { color: Colors.primary, fontWeight: "800" },\n  imagePreview: { width: "100%", height: 180, borderRadius: 12, marginBottom: 12, backgroundColor: "#F1F1F1" },
   button: {
     backgroundColor: Colors.primary,
     borderRadius: 12,
