@@ -304,3 +304,30 @@ router.patch(
 );
 
 export default router;
+
+const expoPushTokenSchema = z.object({
+  token: z.string().trim().regex(/^(Expo|Exponent)PushToken\\[.+\\]$/, "Invalid Expo push token"),
+});
+
+router.post(
+  "/push-token",
+  authenticateToken,
+  async (req: AuthenticatedRequest, res: Response) => {
+    const validation = expoPushTokenSchema.safeParse(req.body);
+    if (!validation.success || !req.user?.userId) {
+      return res.status(400).json({ success: false, message: "A valid push token is required" });
+    }
+
+    try {
+      await sql`
+        UPDATE users
+        SET expo_push_token = ${validation.data.token}
+        WHERE id = ${req.user.userId}
+      `;
+      return res.status(200).json({ success: true, message: "Push token registered" });
+    } catch (error) {
+      console.error("Register push token error:", error);
+      return res.status(500).json({ success: false, message: "Unable to register push token" });
+    }
+  }
+);
