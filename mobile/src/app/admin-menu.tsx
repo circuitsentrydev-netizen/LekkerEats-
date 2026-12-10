@@ -159,6 +159,7 @@ export default function AdminMenuScreen() {
       setDescription("");
       setPrice("");
       setImageUrl("");
+      setPickedImage(null);
       setExtraOptionsText("");
       setRemovableIngredientsText("");
       setEditingId(null);
@@ -483,7 +484,10 @@ const styles = StyleSheet.create({
     color: Colors.text,
     marginBottom: 11,
   },
-  multiline: { minHeight: 75, textAlignVertical: "top" },\n  imageButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, borderWidth: 1, borderColor: Colors.primary, borderRadius: 12, padding: 13, marginBottom: 11, backgroundColor: "#FFF0E2" },\n  imageButtonText: { color: Colors.primary, fontWeight: "800" },\n  imagePreview: { width: "100%", height: 180, borderRadius: 12, marginBottom: 12, backgroundColor: "#F1F1F1" },
+  multiline: { minHeight: 75, textAlignVertical: "top" },
+  imageButton: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 9, borderWidth: 1, borderColor: Colors.primary, borderRadius: 12, padding: 13, marginBottom: 11, backgroundColor: "#FFF0E2" },
+  imageButtonText: { color: Colors.primary, fontWeight: "800" },
+  imagePreview: { width: "100%", height: 180, borderRadius: 12, marginBottom: 12, backgroundColor: "#F1F1F1" },
   button: {
     backgroundColor: Colors.primary,
     borderRadius: 12,
