@@ -26,6 +26,8 @@ const foodItemSchema = z.object({
   imageUrl: z.string().trim().url().optional().or(z.literal("")),
   isAvailable: z.boolean().default(true),
   isPopular: z.boolean().default(false),
+  extraOptions: z.array(z.object({ id: z.string().trim().min(1).max(80), name: z.string().trim().min(1).max(100), price: z.number().min(0).max(10000) })).max(30).default([]),
+  removableIngredients: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
 });
 
 const orderStatusSchema = z.object({
@@ -274,7 +276,9 @@ router.post(
           price,
           image_url,
           is_available,
-          is_popular
+          is_popular,
+          extra_options,
+          removable_ingredients
         )
         VALUES (
           ${item.categoryId || null},
@@ -283,7 +287,9 @@ router.post(
           ${item.price},
           ${item.imageUrl || null},
           ${item.isAvailable},
-          ${item.isPopular}
+          ${item.isPopular},
+          ${JSON.stringify(item.extraOptions)}::jsonb,
+          ${item.removableIngredients}
         )
         RETURNING *
       `;
@@ -329,6 +335,8 @@ router.patch(
           image_url = COALESCE(${item.imageUrl ?? null}, image_url),
           is_available = COALESCE(${item.isAvailable ?? null}, is_available),
           is_popular = COALESCE(${item.isPopular ?? null}, is_popular),
+          extra_options = COALESCE(${item.extraOptions === undefined ? null : JSON.stringify(item.extraOptions)}::jsonb, extra_options),
+          removable_ingredients = COALESCE(${item.removableIngredients ?? null}, removable_ingredients),
           updated_at = NOW()
         WHERE id = ${req.params.id}
         RETURNING *
