@@ -80,6 +80,7 @@ export default function CheckoutScreen() {
           items: items.map((item) => ({
             foodItemId: item.id,
             quantity: item.quantity,
+            customization: item.customization || undefined,
           })),
           paymentMethod,
           deliveryAddress: address.trim(),
@@ -235,11 +236,11 @@ export default function CheckoutScreen() {
 
       <View style={styles.card}>
         {items.map((item) => (
-          <View style={styles.itemRow} key={item.id}>
+          <View style={styles.itemRow} key={item.cartKey}>
             <View style={styles.itemQuantity}>
               <Text style={styles.quantityText}>{item.quantity}×</Text>
             </View>
-            <Text style={styles.itemName}>{item.name}</Text>
+            <View style={styles.itemDescription}><Text style={styles.itemName}>{item.name}</Text>{item.customization ? <Text style={styles.customizationSummary}>{item.customization}</Text> : null}</View>
             <Text style={styles.itemTotal}>
               R{(Number(item.price) * item.quantity).toFixed(2)}
             </Text>
@@ -361,7 +362,9 @@ const styles = StyleSheet.create({
   itemRow: { flexDirection: "row", alignItems: "center", gap: 10, marginBottom: 12 },
   itemQuantity: { width: 28, height: 28, borderRadius: 9, backgroundColor: "#FFE5E5", alignItems: "center", justifyContent: "center" },
   quantityText: { color: Colors.primary, fontSize: 11, fontWeight: "900" },
-  itemName: { color: Colors.text, fontSize: 13, fontWeight: "700", flex: 1 },
+  itemDescription: { flex: 1 },
+  itemName: { color: Colors.text, fontSize: 13, fontWeight: "700" },
+  customizationSummary: { color: Colors.textSecondary, fontSize: 11, lineHeight: 15, marginTop: 3 },
   itemTotal: { color: Colors.text, fontSize: 13, fontWeight: "800" },
   summaryDivider: { height: 1, backgroundColor: Colors.border, marginVertical: 12 },
   summaryRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 10 },
