@@ -306,7 +306,7 @@ router.patch(
 export default router;
 
 const expoPushTokenSchema = z.object({
-  token: z.string().trim().regex(/^(Expo|Exponent)PushToken\\[.+\\]$/, "Invalid Expo push token"),
+  token: z.string().trim().regex(/^(Expo|Exponent)PushToken\[[^\]]+\]$/, "Invalid Expo push token"),
 });
 
 router.post(
