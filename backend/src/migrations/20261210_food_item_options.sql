@@ -1,0 +1,7 @@
+ALTER TABLE food_items
+  ADD COLUMN IF NOT EXISTS extra_options JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS removable_ingredients TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
+
+ALTER TABLE order_items
+  ADD COLUMN IF NOT EXISTS selected_extras JSONB NOT NULL DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS removed_ingredients TEXT[] NOT NULL DEFAULT ARRAY[]::TEXT[];
